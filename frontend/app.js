@@ -1,0 +1,2802 @@
+const SUPPORTED_LANGS = ['zh-TW', 'zh-CN', 'en'];
+const APP_NAME_KEY = 'app.name';
+
+function detectLanguage() {
+  const saved = localStorage.getItem('pm_lang');
+  if (SUPPORTED_LANGS.includes(saved)) return saved;
+  const browserLang = (navigator.language || '').toLowerCase();
+  if (browserLang.includes('tw') || browserLang.includes('hk') || browserLang.includes('mo')) return 'zh-TW';
+  if (browserLang.startsWith('zh')) return 'zh-CN';
+  return 'en';
+}
+
+const state = {
+  token: localStorage.getItem('teamwork_token') || '',
+  refreshToken: localStorage.getItem('teamwork_refresh') || '',
+  user: localStorage.getItem('teamwork_user') || '',
+  permissions: JSON.parse(localStorage.getItem('teamwork_permissions') || '[]'),
+  currentLang: detectLanguage(),
+  active: 'dashboard',
+  editing: null,
+  drawer: null,
+  filters: {},
+  importResult: null,
+  data: {},
+  lookups: {},
+  recordSchemas: {},
+  message: '',
+  error: '',
+};
+
+const i18n = {
+  'zh-CN': {
+    'app.name': '物业资产与维运管理系统',
+    'app.subtitle': '物业资产与维运管理',
+    'login.subtitle': '使用账号进入资产、组织、绩效与维运工作台。',
+    'login.account': '账号',
+    'login.password': '密码',
+    'login.remember': '记住我',
+    'login.forgot': '忘记密码?',
+    'login.submit': '登入',
+    'nav.dashboard': '总览',
+    'nav.access': '权限与账号',
+    'nav.asset': '资产管理',
+    'nav.performance': '绩效管理',
+    'nav.organization': '组织管理',
+    'nav.maintenance': '维运管理',
+    'user.fallback': '使用者',
+    'action.logout': '登出',
+    'action.create': '新增',
+    'action.createRole': '新增角色',
+    'action.createAccount': '新增账号',
+    'action.createFile': '新增文件',
+    'action.createRecord': '新增记录',
+    'action.manageTags': '管理标签',
+    'action.edit': '编辑',
+    'action.delete': '删除',
+    'action.download': '下载',
+    'action.downloadTemplate': '下载模板',
+    'action.importCsv': '汇入 Excel',
+    'action.exportCsv': '汇出 Excel',
+    'action.startImport': '开始汇入',
+    'action.clearSearch': '清除',
+    'action.save': '保存',
+    'action.cancel': '取消',
+    'action.close': '关闭',
+    'action.applyTemplate': '套用模板',
+    'action.expandAdvanced': '展开进阶权限',
+    'action.hideAdvanced': '收合进阶权限',
+    'common.id': 'ID',
+    'common.actions': '操作',
+    'common.description': '说明',
+    'common.file': '档案',
+    'common.tag': '标签',
+    'common.noTag': '无标签',
+    'common.emptyData': '目前没有资料',
+    'common.emptyFile': '目前没有文件',
+    'common.emptyRecord': '目前没有记录',
+    'common.confirmDelete': '确定删除这笔资料？',
+    'common.search': '检索',
+    'common.searchPlaceholder': '输入关键字检索目前清单',
+    'common.noResults': '没有符合检索条件的资料',
+    'common.filteredCount': '显示 {filtered} / {total} 笔',
+    'common.saved': '已保存',
+    'common.deleted': '已删除',
+    'common.tagCreated': '标签已新增',
+    'common.needRole': '请至少选择一个角色',
+    'common.needPermission': '请至少选择一个权限',
+    'dashboard.title': '总览',
+    'dashboard.desc': '系统依照 API markdown 与功能 PDF 分成权限、资产、绩效、组织、维运五组。',
+    'dashboard.cgi': 'CGI 兼容服务',
+    'dashboard.docs': '文件型服务',
+    'dashboard.records': 'PDF 扩充模块',
+    'dashboard.storage': '上传文件位置',
+    'module.cgiDesc': '保留既有 .cgi?action=... API，相容原 API 文件。',
+    'module.docDesc': '文件清单支援标签、上传、更新、删除与下载。',
+    'module.recordDesc': '此模块来自功能 PDF，使用通用记录 API 保存字段与附件。',
+    'module.list': '资料清单',
+    'module.fileList': '文件清单',
+    'module.recordList': '记录清单',
+    'module.policies': '角色管理',
+    'module.accounts': '账号管理',
+    'module.floors': '楼层管理',
+    'module.spaceTypes': '空间类型管理',
+    'module.spaces': '空间管理',
+    'module.systemCategories': '系统分类管理',
+    'module.deviceTypes': '设备类型管理',
+    'module.devices': '纳管设备清单',
+    'module.assetRegulations': '资产管理制度',
+    'module.maintenanceRegulations': '维护计划清单',
+    'module.contractorRegulations': '协约厂商管理清单',
+    'module.crmp': '危机处理及应变计划',
+    'module.ltmp': '长期修改删除计划',
+    'field.roleName': '角色名称',
+    'field.roleTemplate': '角色模板',
+    'field.rolePermissions': '模块权限',
+    'field.advancedPermissions': '进阶权限',
+    'field.accountName': '显示名称',
+    'field.account': '登录账号',
+    'field.password': '密码',
+    'field.roles': '角色',
+    'field.enable': '启用',
+    'field.floorName': '楼层名称',
+    'field.floorCode': '楼层简码',
+    'field.floorDesc': '楼层说明',
+    'field.spaceTypeName': '空间类型名称',
+    'field.spaceTypeCode': '空间类型简码',
+    'field.spaceName': '空间名称',
+    'field.spaceType': '空间类型',
+    'field.floor': '所在楼层',
+    'field.shortCode': '简码',
+    'field.spaceDesc': '空间说明',
+    'field.rent': '开放租赁',
+    'field.rentPrice': '租赁费用说明',
+    'field.spaceCode': '空间代码',
+    'field.categoryName': '系统分类名称',
+    'field.categoryCode': '系统分类简码',
+    'field.deviceTypeName': '设备类型名称',
+    'field.deviceTypeCode': '设备类型简码',
+    'field.deviceName': '设备名称',
+    'field.deviceSpace': '所属空间',
+    'field.systemCategory': '系统分类',
+    'field.deviceType': '设备类型',
+    'field.serialNumber': '设备流水号',
+    'field.deviceStatus': '设备状态',
+    'field.floorId': '楼层 ID',
+    'field.spaceId': '空间 ID',
+    'field.typeId': '类型 ID',
+    'field.deviceShortCode': '设备简码',
+    'field.deviceCode': '设备代码',
+    'field.status': '状态',
+    'field.title': '标题',
+    'field.publishTime': '发布时间',
+    'field.publisher': '发布人',
+    'field.uploadTime': '发布时间',
+    'field.user': '发布人',
+    'field.filePath': '档案',
+    'field.fileName': '档名',
+    'field.relatedFile': '相关档案',
+    'field.addTag': '新增标签',
+    'field.permissionStrings': '权限字串',
+    'field.createdAt': '建立时间',
+    'field.updatedAt': '更新时间',
+    'field.importFile': 'Excel 档案',
+    'role.template.admin': '系统管理员',
+    'role.template.manager': '物业主管',
+    'role.template.operator': '资产维运人员',
+    'role.template.publisher': '文件发布人员',
+    'role.template.viewer': '只读访客',
+    'role.template.custom': '自定义',
+    'permission.view': '查看',
+    'permission.create': '新增',
+    'permission.update': '编辑',
+    'permission.delete': '删除',
+    'permission.download': '下载',
+    'permission.tags': '标签管理',
+    'permission.group.access': '权限与账号',
+    'permission.group.assetBase': '资产基础资料',
+    'permission.group.device': '设备管理',
+    'permission.group.assetDocs': '资产制度文件',
+    'permission.group.maintenanceDocs': '维运文件',
+    'permission.group.records': '租赁/绩效/组织记录',
+    'hint.advancedPermissions': '给工程或高级管理员使用；用逗号分隔原始 API permission string。',
+    'hint.passwordEdit': '留空则不变',
+    'hint.importCsv': '请使用 Excel 模板汇入。系统会依 ID 或唯一代码更新既有资料，没有匹配资料时新增。',
+    'hint.importDocuments': '文件页面的 Excel 只更新既有文件的标题、说明与标签；新增附件请使用「新增文件」。',
+    'import.resultTitle': '汇入结果',
+    'import.finished': '汇入完成：新增 {created} 笔，更新 {updated} 笔，略过 {skipped} 笔，错误 {errors} 笔。',
+    'import.errorLine': '第 {row} 列：{message}',
+    'import.needFile': '请选择 Excel 档案',
+    'import.emptyFile': 'Excel 没有可汇入资料',
+    'import.emptyRow': '空白列',
+    'import.documentNeedId': '文件清单汇入只支援用 ID 更新既有文件',
+    'import.documentCreateBlocked': '文件新增请使用「新增文件」上传附件',
+    'import.accountNeedPassword': '新增账号时密码必填',
+    'import.accountNeedRole': '新增账号时至少要有一个角色',
+    'import.policyNeedPermission': '新增角色时权限字串必填',
+    'lang.label': '语言',
+    'lang.zh-TW': '繁體中文',
+    'lang.zh-CN': '简体中文',
+    'lang.en': 'English',
+    yes: '是',
+    no: '否',
+  },
+  'zh-TW': {
+    'app.name': '物業資產與維運管理系統',
+    'app.subtitle': '物業資產與維運管理',
+    'login.subtitle': '使用帳號進入資產、組織、績效與維運工作台。',
+    'login.account': '帳號',
+    'login.password': '密碼',
+    'login.remember': '記住我',
+    'login.forgot': '忘記密碼?',
+    'login.submit': '登入',
+    'nav.dashboard': '總覽',
+    'nav.access': '權限與帳號',
+    'nav.asset': '資產管理',
+    'nav.performance': '績效管理',
+    'nav.organization': '組織管理',
+    'nav.maintenance': '維運管理',
+    'user.fallback': '使用者',
+    'action.logout': '登出',
+    'action.create': '新增',
+    'action.createRole': '新增角色',
+    'action.createAccount': '新增帳號',
+    'action.createFile': '新增文件',
+    'action.createRecord': '新增記錄',
+    'action.manageTags': '管理標籤',
+    'action.edit': '編輯',
+    'action.delete': '刪除',
+    'action.download': '下載',
+    'action.downloadTemplate': '下載範本',
+    'action.importCsv': '匯入 Excel',
+    'action.exportCsv': '匯出 Excel',
+    'action.startImport': '開始匯入',
+    'action.clearSearch': '清除',
+    'action.save': '儲存',
+    'action.cancel': '取消',
+    'action.close': '關閉',
+    'action.applyTemplate': '套用範本',
+    'action.expandAdvanced': '展開進階權限',
+    'action.hideAdvanced': '收合進階權限',
+    'common.id': 'ID',
+    'common.actions': '操作',
+    'common.description': '說明',
+    'common.file': '檔案',
+    'common.tag': '標籤',
+    'common.noTag': '無標籤',
+    'common.emptyData': '目前沒有資料',
+    'common.emptyFile': '目前沒有文件',
+    'common.emptyRecord': '目前沒有記錄',
+    'common.confirmDelete': '確定刪除這筆資料？',
+    'common.search': '檢索',
+    'common.searchPlaceholder': '輸入關鍵字檢索目前清單',
+    'common.noResults': '沒有符合檢索條件的資料',
+    'common.filteredCount': '顯示 {filtered} / {total} 筆',
+    'common.saved': '已儲存',
+    'common.deleted': '已刪除',
+    'common.tagCreated': '標籤已新增',
+    'common.needRole': '請至少選擇一個角色',
+    'common.needPermission': '請至少選擇一個權限',
+    'dashboard.title': '總覽',
+    'dashboard.desc': '系統依照 API markdown 與功能 PDF 分成權限、資產、績效、組織、維運五組。',
+    'dashboard.cgi': 'CGI 相容服務',
+    'dashboard.docs': '文件型服務',
+    'dashboard.records': 'PDF 擴充模組',
+    'dashboard.storage': '上傳文件位置',
+    'module.cgiDesc': '保留既有 .cgi?action=... API，相容原 API 文件。',
+    'module.docDesc': '文件清單支援標籤、上傳、更新、刪除與下載。',
+    'module.recordDesc': '此模組來自功能 PDF，使用通用記錄 API 保存欄位與附件。',
+    'module.list': '資料清單',
+    'module.fileList': '文件清單',
+    'module.recordList': '記錄清單',
+    'module.policies': '角色管理',
+    'module.accounts': '帳號管理',
+    'module.floors': '樓層管理',
+    'module.spaceTypes': '空間類型管理',
+    'module.spaces': '空間管理',
+    'module.systemCategories': '系統分類管理',
+    'module.deviceTypes': '設備類型管理',
+    'module.devices': '納管設備清單',
+    'module.assetRegulations': '資產管理制度',
+    'module.maintenanceRegulations': '維護計畫清單',
+    'module.contractorRegulations': '協約廠商管理清單',
+    'module.crmp': '危機處理及應變計畫',
+    'module.ltmp': '長期修改刪除計畫',
+    'field.roleName': '角色名稱',
+    'field.roleTemplate': '角色範本',
+    'field.rolePermissions': '模組權限',
+    'field.advancedPermissions': '進階權限',
+    'field.accountName': '顯示名稱',
+    'field.account': '登入帳號',
+    'field.password': '密碼',
+    'field.roles': '角色',
+    'field.enable': '啟用',
+    'field.floorName': '樓層名稱',
+    'field.floorCode': '樓層簡碼',
+    'field.floorDesc': '樓層說明',
+    'field.spaceTypeName': '空間類型名稱',
+    'field.spaceTypeCode': '空間類型簡碼',
+    'field.spaceName': '空間名稱',
+    'field.spaceType': '空間類型',
+    'field.floor': '所在樓層',
+    'field.shortCode': '簡碼',
+    'field.spaceDesc': '空間說明',
+    'field.rent': '開放租賃',
+    'field.rentPrice': '租賃費用說明',
+    'field.spaceCode': '空間代碼',
+    'field.categoryName': '系統分類名稱',
+    'field.categoryCode': '系統分類簡碼',
+    'field.deviceTypeName': '設備類型名稱',
+    'field.deviceTypeCode': '設備類型簡碼',
+    'field.deviceName': '設備名稱',
+    'field.deviceSpace': '所屬空間',
+    'field.systemCategory': '系統分類',
+    'field.deviceType': '設備類型',
+    'field.serialNumber': '設備流水號',
+    'field.deviceStatus': '設備狀態',
+    'field.floorId': '樓層 ID',
+    'field.spaceId': '空間 ID',
+    'field.typeId': '類型 ID',
+    'field.deviceShortCode': '設備簡碼',
+    'field.deviceCode': '設備代碼',
+    'field.status': '狀態',
+    'field.title': '標題',
+    'field.publishTime': '發布時間',
+    'field.publisher': '發布人',
+    'field.uploadTime': '發布時間',
+    'field.user': '發布人',
+    'field.filePath': '檔案',
+    'field.fileName': '檔名',
+    'field.relatedFile': '相關檔案',
+    'field.addTag': '新增標籤',
+    'field.permissionStrings': '權限字串',
+    'field.createdAt': '建立時間',
+    'field.updatedAt': '更新時間',
+    'field.importFile': 'Excel 檔案',
+    'role.template.admin': '系統管理員',
+    'role.template.manager': '物業主管',
+    'role.template.operator': '資產維運人員',
+    'role.template.publisher': '文件發布人員',
+    'role.template.viewer': '唯讀訪客',
+    'role.template.custom': '自訂',
+    'permission.view': '查看',
+    'permission.create': '新增',
+    'permission.update': '編輯',
+    'permission.delete': '刪除',
+    'permission.download': '下載',
+    'permission.tags': '標籤管理',
+    'permission.group.access': '權限與帳號',
+    'permission.group.assetBase': '資產基礎資料',
+    'permission.group.device': '設備管理',
+    'permission.group.assetDocs': '資產制度文件',
+    'permission.group.maintenanceDocs': '維運文件',
+    'permission.group.records': '租賃/績效/組織記錄',
+    'hint.advancedPermissions': '給工程或高級管理員使用；用逗號分隔原始 API permission string。',
+    'hint.passwordEdit': '留空則不變',
+    'hint.importCsv': '請使用 Excel 範本匯入。系統會依 ID 或唯一代碼更新既有資料，沒有匹配資料時新增。',
+    'hint.importDocuments': '文件頁面的 Excel 只更新既有文件的標題、說明與標籤；新增附件請使用「新增文件」。',
+    'import.resultTitle': '匯入結果',
+    'import.finished': '匯入完成：新增 {created} 筆，更新 {updated} 筆，略過 {skipped} 筆，錯誤 {errors} 筆。',
+    'import.errorLine': '第 {row} 列：{message}',
+    'import.needFile': '請選擇 Excel 檔案',
+    'import.emptyFile': 'Excel 沒有可匯入資料',
+    'import.emptyRow': '空白列',
+    'import.documentNeedId': '文件清單匯入只支援用 ID 更新既有文件',
+    'import.documentCreateBlocked': '文件新增請使用「新增文件」上傳附件',
+    'import.accountNeedPassword': '新增帳號時密碼必填',
+    'import.accountNeedRole': '新增帳號時至少要有一個角色',
+    'import.policyNeedPermission': '新增角色時權限字串必填',
+    'lang.label': '語言',
+    'lang.zh-TW': '繁體中文',
+    'lang.zh-CN': '简体中文',
+    'lang.en': 'English',
+    yes: '是',
+    no: '否',
+  },
+  en: {
+    'app.name': 'Property Asset and Maintenance Management System',
+    'app.subtitle': 'Property assets and maintenance operations',
+    'login.subtitle': 'Sign in to manage assets, organization, performance, and maintenance work.',
+    'login.account': 'Account',
+    'login.password': 'Password',
+    'login.remember': 'Remember me',
+    'login.forgot': 'Forgot password?',
+    'login.submit': 'Sign in',
+    'nav.dashboard': 'Overview',
+    'nav.access': 'Access & Accounts',
+    'nav.asset': 'Asset Management',
+    'nav.performance': 'Performance',
+    'nav.organization': 'Organization',
+    'nav.maintenance': 'Maintenance',
+    'user.fallback': 'User',
+    'action.logout': 'Sign out',
+    'action.create': 'New',
+    'action.createRole': 'New Role',
+    'action.createAccount': 'New Account',
+    'action.createFile': 'New File',
+    'action.createRecord': 'New Record',
+    'action.manageTags': 'Manage Tags',
+    'action.edit': 'Edit',
+    'action.delete': 'Delete',
+    'action.download': 'Download',
+    'action.downloadTemplate': 'Download Template',
+    'action.importCsv': 'Import Excel',
+    'action.exportCsv': 'Export Excel',
+    'action.startImport': 'Start Import',
+    'action.clearSearch': 'Clear',
+    'action.save': 'Save',
+    'action.cancel': 'Cancel',
+    'action.close': 'Close',
+    'action.applyTemplate': 'Apply Template',
+    'action.expandAdvanced': 'Show Advanced Permissions',
+    'action.hideAdvanced': 'Hide Advanced Permissions',
+    'common.id': 'ID',
+    'common.actions': 'Actions',
+    'common.description': 'Description',
+    'common.file': 'File',
+    'common.tag': 'Tag',
+    'common.noTag': 'No tag',
+    'common.emptyData': 'No data yet',
+    'common.emptyFile': 'No files yet',
+    'common.emptyRecord': 'No records yet',
+    'common.confirmDelete': 'Delete this item?',
+    'common.search': 'Search',
+    'common.searchPlaceholder': 'Search the current list',
+    'common.noResults': 'No matching data',
+    'common.filteredCount': 'Showing {filtered} / {total}',
+    'common.saved': 'Saved',
+    'common.deleted': 'Deleted',
+    'common.tagCreated': 'Tag created',
+    'common.needRole': 'Select at least one role',
+    'common.needPermission': 'Select at least one permission',
+    'dashboard.title': 'Overview',
+    'dashboard.desc': 'The system follows the API markdown and functional PDF across access, assets, performance, organization, and maintenance.',
+    'dashboard.cgi': 'CGI-compatible services',
+    'dashboard.docs': 'Document services',
+    'dashboard.records': 'PDF extension modules',
+    'dashboard.storage': 'Upload storage',
+    'module.cgiDesc': 'Keeps the existing .cgi?action=... API contract from the API files.',
+    'module.docDesc': 'Document lists support tags, upload, update, deletion, and download.',
+    'module.recordDesc': 'This module comes from the functional PDF and stores fields plus attachments through a common records API.',
+    'module.list': 'Data List',
+    'module.fileList': 'File List',
+    'module.recordList': 'Record List',
+    'module.policies': 'Role Management',
+    'module.accounts': 'Account Management',
+    'module.floors': 'Floor Management',
+    'module.spaceTypes': 'Space Type Management',
+    'module.spaces': 'Space Management',
+    'module.systemCategories': 'System Categories',
+    'module.deviceTypes': 'Device Types',
+    'module.devices': 'Managed Devices',
+    'module.assetRegulations': 'Asset Regulations',
+    'module.maintenanceRegulations': 'Maintenance Plans',
+    'module.contractorRegulations': 'Contractor Regulations',
+    'module.crmp': 'Crisis and Risk Plans',
+    'module.ltmp': 'Long-Term Maintenance Plans',
+    'field.roleName': 'Role Name',
+    'field.roleTemplate': 'Role Template',
+    'field.rolePermissions': 'Module Permissions',
+    'field.advancedPermissions': 'Advanced Permissions',
+    'field.accountName': 'Display Name',
+    'field.account': 'Login Account',
+    'field.password': 'Password',
+    'field.roles': 'Roles',
+    'field.enable': 'Enabled',
+    'field.floorName': 'Floor Name',
+    'field.floorCode': 'Floor Code',
+    'field.floorDesc': 'Floor Description',
+    'field.spaceTypeName': 'Space Type Name',
+    'field.spaceTypeCode': 'Space Type Code',
+    'field.spaceName': 'Space Name',
+    'field.spaceType': 'Space Type',
+    'field.floor': 'Floor',
+    'field.shortCode': 'Code',
+    'field.spaceDesc': 'Space Description',
+    'field.rent': 'Rentable',
+    'field.rentPrice': 'Rental Price Description',
+    'field.spaceCode': 'Space Code',
+    'field.categoryName': 'System Category Name',
+    'field.categoryCode': 'System Category Code',
+    'field.deviceTypeName': 'Device Type Name',
+    'field.deviceTypeCode': 'Device Type Code',
+    'field.deviceName': 'Device Name',
+    'field.deviceSpace': 'Space',
+    'field.systemCategory': 'System Category',
+    'field.deviceType': 'Device Type',
+    'field.serialNumber': 'Serial Number',
+    'field.deviceStatus': 'Device Status',
+    'field.floorId': 'Floor ID',
+    'field.spaceId': 'Space ID',
+    'field.typeId': 'Type ID',
+    'field.deviceShortCode': 'Device Short Code',
+    'field.deviceCode': 'Device Code',
+    'field.status': 'Status',
+    'field.title': 'Title',
+    'field.publishTime': 'Publish Time',
+    'field.publisher': 'Publisher',
+    'field.uploadTime': 'Publish Time',
+    'field.user': 'Publisher',
+    'field.filePath': 'File',
+    'field.fileName': 'File Name',
+    'field.relatedFile': 'Related File',
+    'field.addTag': 'Add Tag',
+    'field.permissionStrings': 'Permission Strings',
+    'field.createdAt': 'Created At',
+    'field.updatedAt': 'Updated At',
+    'field.importFile': 'Excel File',
+    'role.template.admin': 'System Administrator',
+    'role.template.manager': 'Property Manager',
+    'role.template.operator': 'Asset Maintenance Staff',
+    'role.template.publisher': 'Document Publisher',
+    'role.template.viewer': 'Read-only Guest',
+    'role.template.custom': 'Custom',
+    'permission.view': 'View',
+    'permission.create': 'Create',
+    'permission.update': 'Edit',
+    'permission.delete': 'Delete',
+    'permission.download': 'Download',
+    'permission.tags': 'Tags',
+    'permission.group.access': 'Access & Accounts',
+    'permission.group.assetBase': 'Asset Master Data',
+    'permission.group.device': 'Device Management',
+    'permission.group.assetDocs': 'Asset Documents',
+    'permission.group.maintenanceDocs': 'Maintenance Documents',
+    'permission.group.records': 'Rental / Performance / Organization Records',
+    'hint.advancedPermissions': 'For engineers or advanced administrators. Use comma-separated raw API permission strings.',
+    'hint.passwordEdit': 'Leave blank to keep unchanged',
+    'hint.importCsv': 'Use the Excel template for import. Existing data is updated by ID or unique code; unmatched rows are created.',
+    'hint.importDocuments': 'Document Excel import only updates titles, descriptions, and tags for existing files. Use New File to upload attachments.',
+    'import.resultTitle': 'Import Result',
+    'import.finished': 'Import complete: {created} created, {updated} updated, {skipped} skipped, {errors} errors.',
+    'import.errorLine': 'Row {row}: {message}',
+    'import.needFile': 'Choose an Excel file',
+    'import.emptyFile': 'The Excel file has no importable rows',
+    'import.emptyRow': 'Blank row',
+    'import.documentNeedId': 'Document imports only update existing files by ID',
+    'import.documentCreateBlocked': 'Use New File to upload attachments',
+    'import.accountNeedPassword': 'Password is required for new accounts',
+    'import.accountNeedRole': 'Select at least one role for new accounts',
+    'import.policyNeedPermission': 'Permission strings are required for new roles',
+    'lang.label': 'Language',
+    'lang.zh-TW': '繁體中文',
+    'lang.zh-CN': '简体中文',
+    'lang.en': 'English',
+    yes: 'Yes',
+    no: 'No',
+  },
+};
+
+const rawTranslations = {
+  'zh-TW': {
+    资产管理: '資產管理',
+    绩效管理: '績效管理',
+    组织管理: '組織管理',
+    维运管理: '維運管理',
+    租赁设备清单: '租賃設備清單',
+    设备租赁记录: '設備租賃記錄',
+    空间租赁记录: '空間租賃記錄',
+    管理绩效评估清单: '管理績效評估清單',
+    质量管理制度清单: '品質管理制度清單',
+    管理分区清单: '管理分區清單',
+    人员专业证照清单: '人員專業證照清單',
+    人事管理分区清单: '人事管理分區清單',
+    勤务管理分区清单: '勤務管理分區清單',
+    工作记录: '工作記錄',
+    蕴含空间: '蘊含空間',
+    即时位置: '即時位置',
+    设备名称: '設備名稱',
+    设备总数量: '設備總數量',
+    在库数量: '在庫數量',
+    设备分类编号: '設備分類編號',
+    租赁费用说明: '租賃費用說明',
+    申请时间: '申請時間',
+    租赁时间: '租賃時間',
+    归还期限: '歸還期限',
+    设备编号: '設備編號',
+    数量: '數量',
+    申请人: '申請人',
+    原暗示空间: '原暗示空間',
+    原提示位置: '原提示位置',
+    归还时间: '歸還時間',
+    归还状态: '歸還狀態',
+    房屋状态外观: '房屋狀態外觀',
+    归还状态外观: '歸還狀態外觀',
+    租赁费用: '租賃費用',
+    使用期限: '使用期限',
+    空间名称: '空間名稱',
+    空间编号: '空間編號',
+    空间楼层: '空間樓層',
+    主席标题: '主旨標題',
+    发布时间: '發布時間',
+    发布人: '發布人',
+    部门分类标签: '部門分類標籤',
+    管理制度标题: '管理制度標題',
+    管理制度分类标签: '管理制度分類標籤',
+    证照分类标签: '證照分類標籤',
+    证件照持有人姓名: '證照持有人姓名',
+    证件照持有人商品名称: '證照持有人品項名稱',
+    证件照内容相关说明: '證照內容相關說明',
+    证件照有效期限: '證照有效期限',
+    证件照适用范围说明: '證照適用範圍說明',
+    记录时间: '記錄時間',
+    工作主题: '工作主題',
+    工作内容说明: '工作內容說明',
+    栏人: '填寫人',
+    工作类型标签: '工作類型標籤',
+    工作单位标签: '工作單位標籤',
+  },
+  en: {
+    资产管理: 'Asset Management',
+    绩效管理: 'Performance',
+    组织管理: 'Organization',
+    维运管理: 'Maintenance',
+    租赁设备清单: 'Rental Equipment List',
+    设备租赁记录: 'Equipment Rental Records',
+    空间租赁记录: 'Space Rental Records',
+    管理绩效评估清单: 'Management Performance Evaluations',
+    质量管理制度清单: 'Quality Management Policies',
+    管理分区清单: 'Management Zones',
+    人员专业证照清单: 'Personnel Licenses',
+    人事管理分区清单: 'Personnel Management Zones',
+    勤务管理分区清单: 'Duty Management Zones',
+    工作记录: 'Work Records',
+    蕴含空间: 'Containing Space',
+    即时位置: 'Current Location',
+    设备名称: 'Device Name',
+    设备总数量: 'Total Quantity',
+    在库数量: 'In Stock',
+    设备分类编号: 'Category Code',
+    租赁费用说明: 'Rental Price Description',
+    申请时间: 'Application Time',
+    租赁时间: 'Rental Time',
+    归还期限: 'Return Due',
+    设备编号: 'Device Code',
+    数量: 'Quantity',
+    申请人: 'Applicant',
+    原暗示空间: 'Original Space',
+    原提示位置: 'Original Location',
+    归还时间: 'Return Time',
+    归还状态: 'Return Status',
+    房屋状态外观: 'Checkout Condition',
+    归还状态外观: 'Return Condition',
+    租赁费用: 'Rental Fee',
+    使用期限: 'Usage Due',
+    空间名称: 'Space Name',
+    空间编号: 'Space Code',
+    空间楼层: 'Space Floor',
+    主席标题: 'Subject Title',
+    发布时间: 'Publish Time',
+    发布人: 'Publisher',
+    部门分类标签: 'Department Tag',
+    管理制度标题: 'Policy Title',
+    管理制度分类标签: 'Policy Category Tag',
+    证照分类标签: 'License Category Tag',
+    证件照持有人姓名: 'License Holder',
+    证件照持有人商品名称: 'License Item Name',
+    证件照内容相关说明: 'License Description',
+    证件照有效期限: 'Valid Until',
+    证件照适用范围说明: 'Scope',
+    记录时间: 'Record Time',
+    工作主题: 'Work Subject',
+    工作内容说明: 'Work Description',
+    栏人: 'Recorder',
+    工作类型标签: 'Work Type Tag',
+    工作单位标签: 'Work Unit Tag',
+  },
+};
+
+function t(key) {
+  return i18n[state.currentLang]?.[key] || i18n['zh-CN'][key] || key;
+}
+
+function trRaw(value) {
+  return rawTranslations[state.currentLang]?.[value] || value;
+}
+
+function formatText(key, values = {}) {
+  return Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), t(key));
+}
+
+function titleKey(key) {
+  return `module.${key}`;
+}
+
+const app = document.getElementById('app');
+
+const GROUP_KEYS = {
+  access: 'nav.access',
+  asset: 'nav.asset',
+  performance: 'nav.performance',
+  organization: 'nav.organization',
+  maintenance: 'nav.maintenance',
+};
+
+const cgiModules = {
+  policies: {
+    titleKey: 'module.policies',
+    service: 'PolicyManageService',
+    listKey: 'policy_list',
+    group: 'access',
+    custom: 'policy',
+  },
+  accounts: {
+    titleKey: 'module.accounts',
+    service: 'AccountManageService',
+    listKey: 'account_list',
+    group: 'access',
+    deps: ['policies'],
+    fields: [
+      { name: 'name', labelKey: 'field.accountName' },
+      { name: 'account', labelKey: 'field.account' },
+      { name: 'password', labelKey: 'field.password', type: 'password' },
+      { name: 'policies', labelKey: 'field.roles', type: 'multiselect', options: () => optionList('policies', 'policy_list') },
+      { name: 'description', labelKey: 'common.description', type: 'textarea' },
+      { name: 'enable', labelKey: 'field.enable', type: 'checkbox' },
+    ],
+    columns: [
+      { name: 'id', labelKey: 'common.id' },
+      { name: 'name', labelKey: 'field.accountName' },
+      { name: 'account', labelKey: 'field.account' },
+      { name: 'policies', labelKey: 'field.roles', render: roleNames },
+      { name: 'description', labelKey: 'common.description' },
+      { name: 'enable', labelKey: 'field.enable' },
+    ],
+    custom: 'account',
+  },
+  floors: {
+    titleKey: 'module.floors',
+    service: 'FloorManageService',
+    listKey: 'floor_list',
+    group: 'asset',
+    fields: [
+      { name: 'name', labelKey: 'field.floorName' },
+      { name: 'short_code', labelKey: 'field.floorCode' },
+      { name: 'description', labelKey: 'field.floorDesc', type: 'textarea' },
+    ],
+  },
+  spaceTypes: {
+    titleKey: 'module.spaceTypes',
+    service: 'SpaceTypeManageService',
+    listKey: 'space_type_list',
+    group: 'asset',
+    fields: [
+      { name: 'name', labelKey: 'field.spaceTypeName' },
+      { name: 'short_code', labelKey: 'field.spaceTypeCode' },
+    ],
+  },
+  spaces: {
+    titleKey: 'module.spaces',
+    service: 'SpaceManageService',
+    listKey: 'space_list',
+    group: 'asset',
+    deps: ['floors', 'spaceTypes'],
+    fields: [
+      { name: 'name', labelKey: 'field.spaceName' },
+      { name: 'type', labelKey: 'field.spaceType', type: 'select', options: () => optionList('spaceTypes', 'space_type_list') },
+      { name: 'floor_id', labelKey: 'field.floor', type: 'select', options: () => optionList('floors', 'floor_list') },
+      { name: 'short_code', labelKey: 'field.shortCode' },
+      { name: 'description', labelKey: 'field.spaceDesc', type: 'textarea' },
+      { name: 'rent', labelKey: 'field.rent', type: 'checkbox' },
+      { name: 'rent_price_info', labelKey: 'field.rentPrice' },
+    ],
+    columns: [
+      { name: 'id', labelKey: 'common.id' },
+      { name: 'name', labelKey: 'field.spaceName' },
+      { name: 'type', labelKey: 'field.typeId' },
+      { name: 'floor_id', labelKey: 'field.floorId' },
+      { name: 'short_code', labelKey: 'field.shortCode' },
+      { name: 'rent', labelKey: 'field.rent' },
+      { name: 'rent_price_info', labelKey: 'field.rentPrice' },
+      { name: 'space_code', labelKey: 'field.spaceCode' },
+    ],
+  },
+  systemCategories: {
+    titleKey: 'module.systemCategories',
+    service: 'SystemCategoryManageService',
+    listKey: 'category_list',
+    group: 'asset',
+    fields: [
+      { name: 'name', labelKey: 'field.categoryName' },
+      { name: 'short_code', labelKey: 'field.categoryCode' },
+      { name: 'description', labelKey: 'common.description', type: 'textarea' },
+    ],
+  },
+  deviceTypes: {
+    titleKey: 'module.deviceTypes',
+    service: 'DeviceTypeManageService',
+    listKey: 'device_type_list',
+    group: 'asset',
+    fields: [
+      { name: 'name', labelKey: 'field.deviceTypeName' },
+      { name: 'short_code', labelKey: 'field.deviceTypeCode' },
+      { name: 'description', labelKey: 'common.description', type: 'textarea' },
+    ],
+  },
+  devices: {
+    titleKey: 'module.devices',
+    service: 'DeviceManageService',
+    listKey: 'device_list',
+    group: 'asset',
+    deps: ['spaces', 'systemCategories', 'deviceTypes'],
+    fields: [
+      { name: 'name', labelKey: 'field.deviceName' },
+      { name: 'space_id', labelKey: 'field.deviceSpace', type: 'select', options: () => optionList('spaces', 'space_list', 'space_code') },
+      { name: 'system_category_id', labelKey: 'field.systemCategory', type: 'select', options: () => optionList('systemCategories', 'category_list') },
+      { name: 'device_type', labelKey: 'field.deviceType', type: 'select', options: () => optionList('deviceTypes', 'device_type_list') },
+      { name: 'serial_number', labelKey: 'field.serialNumber' },
+      { name: 'status', labelKey: 'field.deviceStatus', type: 'select', staticOptions: ['正常运转', '中断连线', '过载跳脱', '维修中'] },
+      { name: 'description', labelKey: 'common.description', type: 'textarea' },
+    ],
+    columns: [
+      { name: 'id', labelKey: 'common.id' },
+      { name: 'floor_id', labelKey: 'field.floorId' },
+      { name: 'space_id', labelKey: 'field.spaceId' },
+      { name: 'device_name', labelKey: 'field.deviceName' },
+      { name: 'serial_number', labelKey: 'field.serialNumber' },
+      { name: 'short_code', labelKey: 'field.deviceShortCode' },
+      { name: 'device_code', labelKey: 'field.deviceCode' },
+      { name: 'status', labelKey: 'field.status' },
+    ],
+  },
+};
+
+const documentModules = {
+  assetRegulations: {
+    titleKey: 'module.assetRegulations',
+    service: 'AssetRegulationManageService',
+    listKey: 'regulations_list',
+    group: 'asset',
+  },
+  maintenanceRegulations: {
+    titleKey: 'module.maintenanceRegulations',
+    service: 'MaintenanceRegulationManageService',
+    listKey: 'regulations_list',
+    group: 'maintenance',
+  },
+  contractorRegulations: {
+    titleKey: 'module.contractorRegulations',
+    service: 'ContractorRegulationManageService',
+    listKey: 'regulations_list',
+    group: 'maintenance',
+  },
+  crmp: {
+    titleKey: 'module.crmp',
+    service: 'CRMPManageService',
+    listKey: 'plans_list',
+    group: 'maintenance',
+  },
+  ltmp: {
+    titleKey: 'module.ltmp',
+    service: 'LTMPManageService',
+    listKey: 'plans_list',
+    group: 'maintenance',
+  },
+};
+
+const permissionGroups = [
+  {
+    key: 'access',
+    labelKey: 'permission.group.access',
+    actions: {
+      view: ['PolicyManage:ListAll', 'AccountManage:ListAll'],
+      create: ['PolicyManage:CreatePolicy', 'AccountManage:CreateAccount'],
+      update: ['PolicyManage:UpdatePolicy', 'AccountManage:UpdateAccount'],
+      delete: ['PolicyManage:RemovePolicy', 'AccountManage:RemoveAccount'],
+      tags: ['PolicyManage:AddPermission', 'PolicyManage:RemovePermission', 'AccountManage:AssignPolicy', 'AccountManage:RemovePolicy'],
+    },
+  },
+  {
+    key: 'assetBase',
+    labelKey: 'permission.group.assetBase',
+    actions: {
+      view: ['FloorManage:ListAll', 'SpaceTypeManage:ListAll', 'SpaceManage:ListAll', 'SystemCategoryManage:ListAll', 'DeviceTypeManage:ListAll'],
+      create: ['FloorManage:AddFloor', 'SpaceTypeManage:AddSpaceType', 'SpaceManage:AddSpace', 'SystemCategoryManage:AddCategory', 'DeviceTypeManage:AddDeviceType'],
+      update: ['FloorManage:UpdateFloor', 'SpaceTypeManage:UpdateSpaceType', 'SpaceManage:UpdateSpace', 'SystemCategoryManage:UpdateCategory', 'DeviceTypeManage:UpdateDeviceType'],
+      delete: ['FloorManage:RemoveFloor', 'SpaceTypeManage:RemoveSpaceType', 'SpaceManage:RemoveSpace', 'SystemCategoryManage:RemoveCategory', 'DeviceTypeManage:RemoveDeviceType'],
+    },
+  },
+  {
+    key: 'device',
+    labelKey: 'permission.group.device',
+    actions: {
+      view: ['DeviceManage:ListAll'],
+      create: ['DeviceManage:AddDevice'],
+      update: ['DeviceManage:UpdateDevice'],
+      delete: ['DeviceManage:RemoveDevice'],
+    },
+  },
+  {
+    key: 'assetDocs',
+    labelKey: 'permission.group.assetDocs',
+    actions: {
+      view: ['AssetRegulationManage:ListAll'],
+      create: ['AssetRegulationManage:AddAssetRegulation'],
+      update: ['AssetRegulationManage:UpdateAssetRegulation'],
+      delete: ['AssetRegulationManage:RemoveAssetRegulation'],
+      download: ['AssetRegulationManage:DownloadAssetRegulation'],
+      tags: ['AssetRegulationManage:CreateTag', 'AssetRegulationManage:UpdateTag', 'AssetRegulationManage:RemoveTag'],
+    },
+  },
+  {
+    key: 'maintenanceDocs',
+    labelKey: 'permission.group.maintenanceDocs',
+    actions: {
+      view: ['MaintenanceRegulationManage:ListAll', 'ContractorRegulationManage:ListAll', 'CRMPManage:ListAll', 'LTMPManage:ListAll'],
+      create: ['MaintenanceRegulationManage:AddRegulation', 'ContractorRegulationManage:AddRegulation', 'CRMPManage:AddPlan', 'LTMPManage:AddPlan'],
+      update: ['MaintenanceRegulationManage:UpdateRegulation', 'ContractorRegulationManage:UpdateRegulation', 'CRMPManage:UpdatePlan', 'LTMPManage:UpdatePlan'],
+      delete: ['MaintenanceRegulationManage:RemoveRegulation', 'ContractorRegulationManage:RemoveRegulation', 'CRMPManage:RemovePlan', 'LTMPManage:RemovePlan'],
+      download: ['MaintenanceRegulationManage:DownloadRegulation', 'ContractorRegulationManage:DownloadRegulation', 'CRMPManage:DownloadPlan', 'LTMPManage:DownloadPlan'],
+      tags: ['MaintenanceRegulationManage:CreateTag', 'MaintenanceRegulationManage:UpdateTag', 'MaintenanceRegulationManage:RemoveTag', 'ContractorRegulationManage:CreateTag', 'ContractorRegulationManage:UpdateTag', 'ContractorRegulationManage:RemoveTag', 'CRMPManage:CreateTag', 'CRMPManage:UpdateTag', 'CRMPManage:RemoveTag', 'LTMPManage:CreateTag', 'LTMPManage:UpdateTag', 'LTMPManage:RemoveTag'],
+    },
+  },
+  {
+    key: 'records',
+    labelKey: 'permission.group.records',
+    actions: {
+      view: ['ModuleRecords:ListAll'],
+      create: ['ModuleRecords:Create'],
+      update: ['ModuleRecords:Update'],
+      delete: ['ModuleRecords:Remove'],
+      download: ['ModuleRecords:Download'],
+    },
+  },
+];
+
+const ROLE_TEMPLATES = {
+  admin: {
+    labelKey: 'role.template.admin',
+    permissions: allPermissionStrings(),
+  },
+  manager: {
+    labelKey: 'role.template.manager',
+    permissions: permissionsFromSelections({
+      access: ['view'],
+      assetBase: ['view', 'create', 'update', 'delete'],
+      device: ['view', 'create', 'update', 'delete'],
+      assetDocs: ['view', 'create', 'update', 'delete', 'download', 'tags'],
+      maintenanceDocs: ['view', 'create', 'update', 'delete', 'download', 'tags'],
+      records: ['view', 'create', 'update', 'delete', 'download'],
+    }),
+  },
+  operator: {
+    labelKey: 'role.template.operator',
+    permissions: permissionsFromSelections({
+      assetBase: ['view', 'update'],
+      device: ['view', 'create', 'update'],
+      assetDocs: ['view', 'download'],
+      maintenanceDocs: ['view', 'download'],
+      records: ['view', 'create', 'update', 'download'],
+    }),
+  },
+  publisher: {
+    labelKey: 'role.template.publisher',
+    permissions: permissionsFromSelections({
+      assetDocs: ['view', 'create', 'update', 'download', 'tags'],
+      maintenanceDocs: ['view', 'create', 'update', 'download', 'tags'],
+      records: ['view', 'create', 'update', 'download'],
+    }),
+  },
+  viewer: {
+    labelKey: 'role.template.viewer',
+    permissions: permissionsFromSelections({
+      assetBase: ['view'],
+      device: ['view'],
+      assetDocs: ['view', 'download'],
+      maintenanceDocs: ['view', 'download'],
+      records: ['view'],
+    }),
+  },
+};
+
+function allPermissionStrings() {
+  return [...new Set(permissionGroups.flatMap((group) => Object.values(group.actions).flat()))].sort();
+}
+
+function permissionsFromSelections(selections) {
+  const permissions = [];
+  for (const group of permissionGroups) {
+    for (const action of selections[group.key] || []) {
+      permissions.push(...(group.actions[action] || []));
+    }
+  }
+  return [...new Set(permissions)].sort();
+}
+
+function permissionSetFromRole(role) {
+  return new Set(role?.permissions || []);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function roleNames(value) {
+  const ids = Array.isArray(value) ? value : [];
+  const roles = state.data.policies || state.lookups.policies?.policy_list || [];
+  return ids.map((id) => roles.find((role) => Number(role.id) === Number(id))?.name || id).join(', ');
+}
+
+function optionList(key, listKey, subtitleKey = 'short_code') {
+  const rows = state.data[key] || state.lookups[key]?.[listKey] || [];
+  return rows.map((row) => ({
+    value: row.id,
+    label: subtitleKey && row[subtitleKey] ? `${row.name} / ${row[subtitleKey]}` : row.name,
+  }));
+}
+
+function labelsForKey(key) {
+  return SUPPORTED_LANGS.map((lang) => i18n[lang]?.[key]).filter(Boolean);
+}
+
+function labelsForRaw(value) {
+  return [value, rawTranslations['zh-TW']?.[value], rawTranslations.en?.[value]].filter(Boolean);
+}
+
+function columnLabel(column) {
+  if (column.labelKey) return t(column.labelKey);
+  if (column.label) return trRaw(column.label);
+  return column.key;
+}
+
+function columnAliases(column) {
+  const aliases = new Set([column.key, column.labelKey, column.label, column.rawLabel, ...(column.aliases || [])].filter(Boolean));
+  if (column.labelKey) labelsForKey(column.labelKey).forEach((label) => aliases.add(label));
+  if (column.label) labelsForRaw(column.label).forEach((label) => aliases.add(label));
+  aliases.add(columnLabel(column));
+  return [...aliases].map(normalizeImportToken);
+}
+
+function normalizeImportToken(value) {
+  return String(value ?? '').replace(/^\ufeff/, '').trim().toLowerCase();
+}
+
+function compactText(value) {
+  return normalizeImportToken(value).replace(/\s+/g, '');
+}
+
+function safeFileName(value) {
+  return String(value || 'export').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
+}
+
+function excelColumnsPayload(columns) {
+  return columns.map((column) => ({ key: column.key, label: columnLabel(column) }));
+}
+
+async function downloadExcelFile(filename, columns, rows) {
+  const payload = {
+    filename,
+    sheet_name: filename.replace(/\.xlsx$/i, ''),
+    columns: excelColumnsPayload(columns),
+    rows,
+  };
+  const blob = await requestJson('/api/excel/export', { method: 'POST', json: payload });
+  downloadBlob(blob, filename);
+}
+
+async function excelObjectsFromFile(file) {
+  const body = new FormData();
+  body.append('file', file);
+  const data = await requestJson('/api/excel/read', { method: 'POST', body });
+  return data.rows || [];
+}
+
+function pathFileName(path) {
+  return String(path || '').split('/').pop() || '';
+}
+
+function fieldLabelColumn(field, overrides = {}) {
+  return {
+    key: field.name,
+    labelKey: field.labelKey,
+    label: field.label,
+    field,
+    aliases: [field.name, ...(overrides.aliases || [])],
+    ...overrides,
+  };
+}
+
+function simpleColumn(key, labelKey, overrides = {}) {
+  return { key, labelKey, aliases: [key, ...(overrides.aliases || [])], ...overrides };
+}
+
+function optionsForField(field) {
+  if (field.staticOptions) return field.staticOptions.map((option) => ({ value: option, label: trRaw(option) }));
+  if (field.options) return field.options();
+  return [];
+}
+
+function optionLabelForValue(field, value) {
+  const options = optionsForField(field);
+  const match = options.find((option) => String(option.value) === String(value));
+  return match?.label || value;
+}
+
+function displayFieldValue(field, value) {
+  if (field.type === 'checkbox') return value === true || value === 'true' || value === 1 || value === '1' ? t('yes') : t('no');
+  if (field.type === 'select') return optionLabelForValue(field, value);
+  if (field.type === 'multiselect') {
+    const values = Array.isArray(value) ? value : String(value || '').split(/[|;,、]/).map((item) => item.trim()).filter(Boolean);
+    return values.map((item) => optionLabelForValue(field, item)).join(' | ');
+  }
+  return displayValue(value);
+}
+
+function exportCellValue(key, column, row) {
+  if (column.value) return column.value(row);
+  if (column.render) return displayValue(column.render(row[column.name], row));
+  const module = cgiModules[key];
+  const field = module?.fields?.find((item) => item.name === column.name);
+  if (field) return displayFieldValue(field, fieldValue(field, row));
+  return displayValue(row[column.name ?? column.key]);
+}
+
+function tagNameForDocument(key, id) {
+  const tags = state.lookups[key]?.tags || [];
+  return tags.find((tag) => String(tag.id) === String(id))?.name || '';
+}
+
+function dateFromSeconds(value) {
+  return value ? new Date(Number(value) * 1000).toLocaleString() : '';
+}
+
+function getModuleExportColumns(key) {
+  if (key === 'policies') {
+    return [
+      simpleColumn('id', 'common.id'),
+      simpleColumn('name', 'field.roleName'),
+      simpleColumn('permissions', 'field.permissionStrings', { value: (row) => (row.permissions || []).join(', ') }),
+      simpleColumn('description', 'common.description'),
+    ];
+  }
+  if (cgiModules[key]) {
+    return defaultColumns(cgiModules[key]).map((column) => ({
+      key: column.name,
+      labelKey: column.labelKey,
+      label: column.label,
+      render: column.render,
+      value: (row) => exportCellValue(key, column, row),
+    }));
+  }
+  if (documentModules[key]) {
+    return [
+      simpleColumn('id', 'common.id'),
+      simpleColumn('title', 'field.title'),
+      simpleColumn('description', 'common.description'),
+      simpleColumn('tag', 'common.tag', { value: (row) => tagNameForDocument(key, row.tag) }),
+      simpleColumn('upload_time', 'field.uploadTime', { value: (row) => dateFromSeconds(row.upload_time) }),
+      simpleColumn('user', 'field.user'),
+      simpleColumn('file_name', 'field.fileName', { value: (row) => pathFileName(row.file_path) }),
+    ];
+  }
+  const schema = state.recordSchemas[key];
+  if (schema) {
+    return [
+      simpleColumn('id', 'common.id'),
+      ...schema.fields.map((field) => ({ ...fieldLabelColumn(field), value: (row) => displayValue(row.data?.[field.name]) })),
+      simpleColumn('file_name', 'field.fileName', { value: (row) => pathFileName(row.file_path) }),
+      simpleColumn('user', 'field.user'),
+      simpleColumn('created_at', 'field.createdAt'),
+      simpleColumn('updated_at', 'field.updatedAt'),
+    ];
+  }
+  return [];
+}
+
+function getModuleImportSchema(key) {
+  if (key === 'policies') {
+    return {
+      helpKey: 'hint.importCsv',
+      columns: [
+        simpleColumn('id', 'common.id'),
+        simpleColumn('name', 'field.roleName'),
+        simpleColumn('description', 'common.description'),
+        simpleColumn('permissions', 'field.permissionStrings', { aliases: ['advanced_permissions', 'permissions_csv'] }),
+      ],
+    };
+  }
+  if (cgiModules[key]) {
+    const module = cgiModules[key];
+    const fields = module.fields || [];
+    const columns = [simpleColumn('id', 'common.id')];
+    if (key === 'spaces') columns.push(simpleColumn('space_code', 'field.spaceCode'));
+    if (key === 'devices') columns.push(simpleColumn('device_code', 'field.deviceCode'));
+    columns.push(...fields.map((field) => fieldLabelColumn(field)));
+    return { helpKey: 'hint.importCsv', columns };
+  }
+  if (documentModules[key]) {
+    return {
+      helpKey: 'hint.importDocuments',
+      columns: [
+        simpleColumn('id', 'common.id'),
+        simpleColumn('title', 'field.title'),
+        simpleColumn('description', 'common.description'),
+        fieldLabelColumn({ name: 'tag', labelKey: 'common.tag', type: 'select', options: () => (state.lookups[key]?.tags || []).map((tag) => ({ value: tag.id, label: tag.name })) }),
+      ],
+    };
+  }
+  const schema = state.recordSchemas[key];
+  if (schema) {
+    return { helpKey: 'hint.importCsv', columns: [simpleColumn('id', 'common.id'), ...schema.fields.map((field) => fieldLabelColumn(field))] };
+  }
+  return { helpKey: 'hint.importCsv', columns: [] };
+}
+
+function readImportCell(row, column) {
+  for (const alias of columnAliases(column)) {
+    if (Object.prototype.hasOwnProperty.call(row, alias)) return { present: true, value: row[alias] };
+  }
+  return { present: false, value: '' };
+}
+
+function readImportValue(row, schema, key) {
+  const column = schema.columns.find((item) => item.key === key);
+  return column ? readImportCell(row, column) : { present: false, value: '' };
+}
+
+function isBlankImportRow(row) {
+  return Object.entries(row).every(([key, value]) => key === '__raw' || String(value || '').trim() === '');
+}
+
+function coerceOptionValue(value) {
+  const text = String(value);
+  return text !== '' && String(Number(text)) === text ? Number(text) : value;
+}
+
+function matchImportOption(field, rawValue) {
+  const raw = compactText(rawValue);
+  if (!raw) return null;
+  return optionsForField(field).find((option) => {
+    const label = String(option.label || '');
+    const parts = label.split('/').map((part) => part.trim());
+    return [option.value, label, ...parts].some((candidate) => compactText(candidate) === raw);
+  }) || null;
+}
+
+function resolveImportValue(field, rawValue) {
+  const text = String(rawValue ?? '').trim();
+  if (field.type === 'checkbox') {
+    if (!text) return '';
+    return ['1', 'true', 'yes', 'y', 'on', '是', '否', '啟用', '启用'].includes(normalizeImportToken(text))
+      ? !['0', 'false', 'no', 'n', 'off', '否'].includes(normalizeImportToken(text))
+      : false;
+  }
+  if (field.type === 'number') return text === '' ? '' : Number(text);
+  if (field.type === 'select') {
+    if (text === '') return '';
+    const match = matchImportOption(field, text);
+    return match ? coerceOptionValue(match.value) : text;
+  }
+  if (field.type === 'multiselect') {
+    if (text === '') return [];
+    return text.split(/[|;,、]/).map((part) => {
+      const match = matchImportOption(field, part);
+      return match ? coerceOptionValue(match.value) : part.trim();
+    }).filter((item) => item !== '');
+  }
+  return text;
+}
+
+function buildFieldImportValues(row, fields, schema) {
+  const values = {};
+  const present = {};
+  fields.forEach((field) => {
+    const column = schema.columns.find((item) => item.key === field.name);
+    if (!column) return;
+    const cell = readImportCell(row, column);
+    if (!cell.present) return;
+    values[field.name] = resolveImportValue(field, cell.value);
+    present[field.name] = true;
+  });
+  return { values, present };
+}
+
+function flattenedValues(value) {
+  if (Array.isArray(value)) return value.flatMap(flattenedValues);
+  if (value && typeof value === 'object') return Object.values(value).flatMap(flattenedValues);
+  return [value];
+}
+
+function searchableRowText(key, row) {
+  const values = flattenedValues(row);
+  if (key === 'policies') {
+    values.push(summarizeRole(row.permissions || []), (row.permissions || []).join(', '));
+  }
+  if (cgiModules[key]) {
+    (cgiModules[key].fields || []).forEach((field) => values.push(displayFieldValue(field, fieldValue(field, row))));
+  }
+  if (documentModules[key]) {
+    values.push(tagNameForDocument(key, row.tag), dateFromSeconds(row.upload_time), pathFileName(row.file_path));
+  }
+  if (state.recordSchemas[key]) {
+    values.push(pathFileName(row.file_path));
+  }
+  return values.map((value) => displayValue(value)).join(' ').toLowerCase();
+}
+
+function filterRows(key, rows) {
+  const query = String(state.filters[key] || '').trim().toLowerCase();
+  if (!query) return rows;
+  return rows.filter((row) => searchableRowText(key, row).includes(query));
+}
+
+function filteredRowsForModule(key) {
+  return filterRows(key, state.data[key] || []);
+}
+
+function getModuleExportRows(key) {
+  const columns = getModuleExportColumns(key);
+  return filteredRowsForModule(key).map((row) => {
+    const item = {};
+    columns.forEach((column) => {
+      item[column.key] = column.value ? column.value(row) : exportCellValue(key, column, row);
+    });
+    return item;
+  });
+}
+
+function hasPermission(permission) {
+  return state.permissions.includes(permission);
+}
+
+function canImportModule(key) {
+  if (key === 'policies') return hasPermission('PolicyManage:CreatePolicy') || hasPermission('PolicyManage:UpdatePolicy');
+  if (key === 'accounts') return hasPermission('AccountManage:CreateAccount') || hasPermission('AccountManage:UpdateAccount');
+  const permissionPairs = {
+    floors: ['FloorManage:AddFloor', 'FloorManage:UpdateFloor'],
+    spaceTypes: ['SpaceTypeManage:AddSpaceType', 'SpaceTypeManage:UpdateSpaceType'],
+    spaces: ['SpaceManage:AddSpace', 'SpaceManage:UpdateSpace'],
+    systemCategories: ['SystemCategoryManage:AddCategory', 'SystemCategoryManage:UpdateCategory'],
+    deviceTypes: ['DeviceTypeManage:AddDeviceType', 'DeviceTypeManage:UpdateDeviceType'],
+    devices: ['DeviceManage:AddDevice', 'DeviceManage:UpdateDevice'],
+  };
+  if (permissionPairs[key]) return permissionPairs[key].some(hasPermission);
+  const documentUpdatePermissions = {
+    assetRegulations: ['AssetRegulationManage:UpdateAssetRegulation'],
+    maintenanceRegulations: ['MaintenanceRegulationManage:UpdateRegulation'],
+    contractorRegulations: ['ContractorRegulationManage:UpdateRegulation'],
+    crmp: ['CRMPManage:UpdatePlan'],
+    ltmp: ['LTMPManage:UpdatePlan'],
+  };
+  if (documentUpdatePermissions[key]) return documentUpdatePermissions[key].some(hasPermission);
+  if (state.recordSchemas[key]) return hasPermission('ModuleRecords:Create') || hasPermission('ModuleRecords:Update');
+  return true;
+}
+
+function renderListToolbar(key, filteredCount, totalCount) {
+  const query = state.filters[key] || '';
+  return `
+    <div class="list-toolbar">
+      <label class="search-control">
+        <span>${escapeHtml(t('common.search'))}</span>
+        <input data-list-search="${escapeHtml(key)}" value="${escapeHtml(query)}" placeholder="${escapeHtml(t('common.searchPlaceholder'))}" />
+      </label>
+      <span class="result-count">${escapeHtml(formatText('common.filteredCount', { filtered: filteredCount, total: totalCount }))}</span>
+      <div class="actions">
+        <button class="btn" type="button" data-list-clear="${escapeHtml(key)}">${escapeHtml(t('action.clearSearch'))}</button>
+        <button class="btn" type="button" data-list-template="${escapeHtml(key)}">${escapeHtml(t('action.downloadTemplate'))}</button>
+        <button class="btn" type="button" data-list-import="${escapeHtml(key)}" ${canImportModule(key) ? '' : 'disabled'}>${escapeHtml(t('action.importCsv'))}</button>
+        <button class="btn" type="button" data-list-export="${escapeHtml(key)}">${escapeHtml(t('action.exportCsv'))}</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindListToolbar(key) {
+  document.querySelector(`[data-list-search="${key}"]`)?.addEventListener('input', (event) => {
+    const value = event.currentTarget.value;
+    state.filters[key] = value;
+    render();
+    requestAnimationFrame(() => {
+      const input = document.querySelector(`[data-list-search="${key}"]`);
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    });
+  });
+  document.querySelector(`[data-list-clear="${key}"]`)?.addEventListener('click', () => {
+    state.filters[key] = '';
+    render();
+  });
+  document.querySelector(`[data-list-template="${key}"]`)?.addEventListener('click', async () => {
+    try {
+      const columns = getModuleImportSchema(key).columns;
+      await downloadExcelFile(`${safeFileName(moduleTitle(key))}-template.xlsx`, columns, []);
+    } catch (error) {
+      setError(error.message);
+    }
+  });
+  document.querySelector(`[data-list-import="${key}"]`)?.addEventListener('click', () => openDrawer('import'));
+  document.querySelector(`[data-list-export="${key}"]`)?.addEventListener('click', async () => {
+    try {
+      await downloadExcelFile(`${safeFileName(moduleTitle(key))}-export.xlsx`, getModuleExportColumns(key), getModuleExportRows(key));
+    } catch (error) {
+      setError(error.message);
+    }
+  });
+}
+
+async function requestJson(url, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (state.token) headers.set('Authorization', `Bearer ${state.token}`);
+  if (options.json) {
+    headers.set('Content-Type', 'application/json');
+    options.body = JSON.stringify(options.json);
+  }
+  const response = await fetch(url, { ...options, headers });
+  if (!response.ok) {
+    let detail = response.statusText;
+    try {
+      const data = await response.json();
+      detail = data.detail || JSON.stringify(data);
+    } catch (_err) {
+      detail = await response.text();
+    }
+    throw new Error(detail);
+  }
+  const type = response.headers.get('content-type') || '';
+  return type.includes('application/json') ? response.json() : response.blob();
+}
+
+function cgiUrl(service, params = {}) {
+  const query = new URLSearchParams(params);
+  return `/${service}.cgi?${query.toString()}`;
+}
+
+async function cgi(service, params = {}) {
+  return requestJson(cgiUrl(service, params), { method: 'POST' });
+}
+
+function setError(message) {
+  state.error = message || '';
+  state.message = '';
+  render();
+}
+
+function setMessage(messageKey) {
+  state.message = t(messageKey);
+  state.error = '';
+}
+
+function setMessageText(message) {
+  state.message = message || '';
+  state.error = '';
+}
+
+function importSummary(result) {
+  return formatText('import.finished', {
+    created: result.created,
+    updated: result.updated,
+    skipped: result.skipped,
+    errors: result.errors.length,
+  });
+}
+
+async function reloadActiveModule() {
+  if (state.active === 'dashboard') return;
+  if (cgiModules[state.active]) {
+    await ensureDeps(cgiModules[state.active]);
+    await loadCgiModule(state.active);
+  } else if (documentModules[state.active]) {
+    await loadDocumentModule(state.active);
+  } else if (state.recordSchemas[state.active]) {
+    await loadRecordModule(state.active);
+  }
+}
+
+function findExistingCgiRow(key, row, values, schema) {
+  const rows = state.data[key] || [];
+  const idCell = readImportValue(row, schema, 'id');
+  const id = Number(idCell.value);
+  if (idCell.present && id) return rows.find((item) => Number(item.id) === id);
+  if (key === 'accounts' && values.account) return rows.find((item) => compactText(item.account) === compactText(values.account));
+  if (['floors', 'spaceTypes', 'systemCategories', 'deviceTypes'].includes(key) && values.short_code) {
+    return rows.find((item) => compactText(item.short_code) === compactText(values.short_code));
+  }
+  const spaceCodeCell = readImportValue(row, schema, 'space_code');
+  if (key === 'spaces' && spaceCodeCell.value) return rows.find((item) => compactText(item.space_code) === compactText(spaceCodeCell.value));
+  if (key === 'spaces' && values.floor_id && values.type && values.short_code) {
+    return rows.find((item) => Number(item.floor_id) === Number(values.floor_id) && Number(item.type) === Number(values.type) && compactText(item.short_code) === compactText(values.short_code));
+  }
+  const deviceCodeCell = readImportValue(row, schema, 'device_code');
+  if (key === 'devices' && deviceCodeCell.value) return rows.find((item) => compactText(item.device_code) === compactText(deviceCodeCell.value));
+  if (key === 'devices' && values.space_id && values.device_type && values.serial_number) {
+    return rows.find((item) => Number(item.space_id) === Number(values.space_id) && Number(item.device_type) === Number(values.device_type) && compactText(item.serial_number) === compactText(values.serial_number));
+  }
+  return null;
+}
+
+async function importGenericCgiRow(key, row) {
+  const module = cgiModules[key];
+  const schema = getModuleImportSchema(key);
+  const { values } = buildFieldImportValues(row, module.fields, schema);
+  const existing = findExistingCgiRow(key, row, values, schema);
+  const params = { action: existing ? 'update' : 'add', ...values };
+  if (existing) params.id = existing.id;
+  await cgi(module.service, params);
+  return existing ? 'updated' : 'created';
+}
+
+async function importPolicyRow(row) {
+  const schema = getModuleImportSchema('policies');
+  const rows = state.data.policies || [];
+  const idCell = readImportValue(row, schema, 'id');
+  const nameCell = readImportValue(row, schema, 'name');
+  const descriptionCell = readImportValue(row, schema, 'description');
+  const permissionsCell = readImportValue(row, schema, 'permissions');
+  const id = Number(idCell.value);
+  const name = String(nameCell.value || '').trim();
+  const existing = id ? rows.find((item) => Number(item.id) === id) : rows.find((item) => compactText(item.name) === compactText(name));
+  const permissions = parsePermissionText(permissionsCell.value || '');
+  if (!existing && !permissions.length) throw new Error(t('import.policyNeedPermission'));
+  if (!existing) {
+    const data = await cgi(cgiModules.policies.service, { action: 'add', name, description: descriptionCell.value || '' });
+    await cgi(cgiModules.policies.service, { action: 'add_permission', id: data.new_policy, permissions: permissions.join(',') });
+    return 'created';
+  }
+  const updateParams = { action: 'update', id: existing.id };
+  if (nameCell.present && name) updateParams.name = name;
+  if (descriptionCell.present) updateParams.description = descriptionCell.value || '';
+  if (Object.keys(updateParams).length > 2) await cgi(cgiModules.policies.service, updateParams);
+  if (permissionsCell.present && permissions.length) {
+    const oldSet = new Set(existing.permissions || []);
+    const newSet = new Set(permissions);
+    const add = permissions.filter((item) => !oldSet.has(item));
+    const remove = [...oldSet].filter((item) => !newSet.has(item));
+    if (add.length) await cgi(cgiModules.policies.service, { action: 'add_permission', id: existing.id, permissions: add.join(',') });
+    if (remove.length) await cgi(cgiModules.policies.service, { action: 'remove_permission', id: existing.id, permissions: remove.join(',') });
+  }
+  return 'updated';
+}
+
+async function importAccountRow(row) {
+  const key = 'accounts';
+  const module = cgiModules[key];
+  const schema = getModuleImportSchema(key);
+  const { values, present } = buildFieldImportValues(row, module.fields, schema);
+  const existing = findExistingCgiRow(key, row, values, schema);
+  const policies = values.policies || [];
+  if (!existing) {
+    if (!values.password) throw new Error(t('import.accountNeedPassword'));
+    if (!policies.length) throw new Error(t('import.accountNeedRole'));
+    const data = await cgi(module.service, {
+      action: 'add',
+      name: values.name || values.account,
+      account: values.account,
+      password: values.password,
+      default_policy: policies[0],
+      description: values.description || '',
+      enable: present.enable ? values.enable : true,
+    });
+    for (const id of policies.slice(1)) await cgi(module.service, { action: 'add_policy', id: data.new_account, policy: id });
+    return 'created';
+  }
+  const params = { action: 'update', id: existing.id };
+  ['name', 'account', 'description', 'enable'].forEach((field) => {
+    if (present[field]) params[field] = values[field];
+  });
+  if (present.password && values.password) params.password = values.password;
+  if (Object.keys(params).length > 2) await cgi(module.service, params);
+  if (present.policies && policies.length) {
+    const oldSet = new Set((existing.policies || []).map(Number));
+    const newSet = new Set(policies.map(Number));
+    for (const id of newSet) {
+      if (!oldSet.has(id)) await cgi(module.service, { action: 'add_policy', id: existing.id, policy: id });
+    }
+    for (const id of oldSet) {
+      if (!newSet.has(id)) await cgi(module.service, { action: 'remove_policy', id: existing.id, policy: id });
+    }
+  }
+  return 'updated';
+}
+
+async function importDocumentRow(key, row) {
+  const schema = getModuleImportSchema(key);
+  const idCell = readImportValue(row, schema, 'id');
+  const id = Number(idCell.value);
+  if (!id) throw new Error(t('import.documentNeedId'));
+  const existing = (state.data[key] || []).find((item) => Number(item.id) === id);
+  if (!existing) throw new Error(t('import.documentNeedId'));
+  const tagColumn = schema.columns.find((item) => item.key === 'tag');
+  const titleCell = readImportValue(row, schema, 'title');
+  const descriptionCell = readImportValue(row, schema, 'description');
+  const tagCell = readImportValue(row, schema, 'tag');
+  const params = { action: 'update', id };
+  if (titleCell.present) params.title = titleCell.value || existing.title;
+  if (descriptionCell.present) params.description = descriptionCell.value || '';
+  if (tagCell.present) params.tag = resolveImportValue(tagColumn.field, tagCell.value) || 0;
+  await cgi(documentModules[key].service, params);
+  return 'updated';
+}
+
+async function importRecordRow(key, row) {
+  const schema = getModuleImportSchema(key);
+  const recordSchema = state.recordSchemas[key];
+  const idCell = readImportValue(row, schema, 'id');
+  const id = Number(idCell.value);
+  const { values, present } = buildFieldImportValues(row, recordSchema.fields, schema);
+  const existing = id ? (state.data[key] || []).find((item) => Number(item.id) === id) : null;
+  if (existing) {
+    const data = { ...(existing.data || {}) };
+    Object.keys(present).forEach((field) => {
+      data[field] = values[field];
+    });
+    await requestJson(`/api/module-records/${key}/${existing.id}`, { method: 'PUT', json: data });
+    return 'updated';
+  }
+  await requestJson(`/api/module-records/${key}`, { method: 'POST', json: values });
+  return 'created';
+}
+
+async function importRow(key, row) {
+  if (key === 'policies') return importPolicyRow(row);
+  if (key === 'accounts') return importAccountRow(row);
+  if (cgiModules[key]) return importGenericCgiRow(key, row);
+  if (documentModules[key]) return importDocumentRow(key, row);
+  if (state.recordSchemas[key]) return importRecordRow(key, row);
+  return 'skipped';
+}
+
+async function importRows(key, rows) {
+  if (!rows.length) throw new Error(t('import.emptyFile'));
+  const result = { created: 0, updated: 0, skipped: 0, errors: [] };
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    if (isBlankImportRow(row)) {
+      result.skipped += 1;
+      continue;
+    }
+    try {
+      const status = await importRow(key, row);
+      if (status === 'created') result.created += 1;
+      else if (status === 'updated') result.updated += 1;
+      else result.skipped += 1;
+    } catch (error) {
+      result.errors.push({ row: index + 2, message: error.message });
+    }
+  }
+  return result;
+}
+
+async function login(account, password) {
+  const data = await requestJson(cgiUrl('LoginManageService', { action: 'login', account, password }), { method: 'POST' });
+  state.token = data.token;
+  state.refreshToken = data.refresh_token;
+  state.user = data.name;
+  state.permissions = data.permissions || [];
+  localStorage.setItem('teamwork_token', data.token);
+  localStorage.setItem('teamwork_refresh', data.refresh_token);
+  localStorage.setItem('teamwork_user', data.name);
+  localStorage.setItem('teamwork_permissions', JSON.stringify(state.permissions));
+  await loadRecordSchemas();
+  await openModule('dashboard');
+}
+
+async function logout() {
+  localStorage.removeItem('teamwork_token');
+  localStorage.removeItem('teamwork_refresh');
+  localStorage.removeItem('teamwork_user');
+  localStorage.removeItem('teamwork_permissions');
+  state.token = '';
+  state.refreshToken = '';
+  state.user = '';
+  state.permissions = [];
+  state.active = 'dashboard';
+  state.drawer = null;
+  state.editing = null;
+  state.data = {};
+  state.recordSchemas = {};
+  render();
+}
+
+async function loadRecordSchemas() {
+  if (!state.token) return;
+  const data = await requestJson('/api/module-records/schemas');
+  state.recordSchemas = data.modules || {};
+}
+
+async function ensureDeps(module) {
+  for (const dep of module.deps || []) {
+    if (!state.data[dep]) await loadCgiModule(dep);
+  }
+}
+
+async function loadCgiModule(key) {
+  const module = cgiModules[key];
+  const data = await cgi(module.service, { action: 'load' });
+  state.data[key] = data[module.listKey] || [];
+  state.lookups[key] = data;
+  return data;
+}
+
+async function loadDocumentModule(key) {
+  const module = documentModules[key];
+  const data = await cgi(module.service, { action: 'load' });
+  state.data[key] = data[module.listKey] || [];
+  state.lookups[key] = data;
+  return data;
+}
+
+async function loadRecordModule(key) {
+  const data = await requestJson(`/api/module-records/${key}`);
+  state.data[key] = data.records || [];
+}
+
+async function openModule(key) {
+  state.active = key;
+  state.editing = null;
+  state.drawer = null;
+  state.error = '';
+  if (key === 'dashboard') {
+    render();
+    return;
+  }
+  if (cgiModules[key]) {
+    await ensureDeps(cgiModules[key]);
+    await loadCgiModule(key);
+  } else if (documentModules[key]) {
+    await loadDocumentModule(key);
+  } else if (state.recordSchemas[key]) {
+    await loadRecordModule(key);
+  }
+  render();
+}
+
+function openDrawer(mode, item = null) {
+  state.drawer = mode;
+  state.editing = item;
+  state.importResult = mode === 'import' ? null : state.importResult;
+  render();
+}
+
+function closeDrawer() {
+  state.drawer = null;
+  state.editing = null;
+  state.importResult = null;
+  render();
+}
+
+function moduleTitle(key) {
+  if (key === 'dashboard') return t('dashboard.title');
+  if (cgiModules[key]) return t(cgiModules[key].titleKey);
+  if (documentModules[key]) return t(documentModules[key].titleKey);
+  return trRaw(state.recordSchemas[key]?.title || '');
+}
+
+function navGroups() {
+  const groups = {
+    access: [],
+    asset: [],
+    performance: [],
+    organization: [],
+    maintenance: [],
+  };
+  Object.entries(cgiModules).forEach(([key, module]) => groups[module.group].push([key, t(module.titleKey)]));
+  Object.entries(documentModules).forEach(([key, module]) => groups[module.group].push([key, t(module.titleKey)]));
+  Object.entries(state.recordSchemas).forEach(([key, module]) => {
+    const groupKey = Object.entries(rawTranslations['zh-CN'] || {}).find((entry) => entry[0] === module.group);
+    const resolvedGroup = module.group === '资产管理' ? 'asset' : module.group === '绩效管理' ? 'performance' : module.group === '组织管理' ? 'organization' : 'maintenance';
+    if (groupKey || groups[resolvedGroup]) groups[resolvedGroup].push([key, trRaw(module.title)]);
+  });
+  return groups;
+}
+
+function languageSelect() {
+  return `
+    <label class="language-control">
+      <span>${escapeHtml(t('lang.label'))}</span>
+      <select class="language-select" id="language-select" aria-label="Language">
+        ${SUPPORTED_LANGS.map((lang) => `<option value="${lang}" ${state.currentLang === lang ? 'selected' : ''}>${t(`lang.${lang}`)}</option>`).join('')}
+      </select>
+    </label>
+  `;
+}
+
+function renderLogin() {
+  document.title = t(APP_NAME_KEY);
+  app.innerHTML = `
+    <main class="login-screen">
+      <section class="login-panel">
+        <h1 class="login-title">${escapeHtml(t(APP_NAME_KEY))}</h1>
+        <div class="login-body">
+          <div class="login-lang">${languageSelect()}</div>
+          <form id="login-form" class="form login-form">
+            <div class="form-field login-field">
+              <label for="account">${escapeHtml(t('login.account'))}</label>
+              <div class="login-input-wrap">
+                <span class="input-prefix user-prefix" aria-hidden="true"></span>
+                <input id="account" name="account" value="admin" autocomplete="username" required placeholder="${escapeHtml(t('login.account'))}" />
+              </div>
+            </div>
+            <div class="form-field login-field">
+              <label for="password">${escapeHtml(t('login.password'))}</label>
+              <div class="login-input-wrap">
+                <span class="input-prefix lock-prefix" aria-hidden="true"></span>
+                <input id="password" name="password" type="password" value="admin" autocomplete="current-password" required placeholder="${escapeHtml(t('login.password'))}" />
+              </div>
+            </div>
+            <div class="login-options">
+              <label class="remember-row"><input type="checkbox" name="remember" /> ${escapeHtml(t('login.remember'))}</label>
+              <a href="#" aria-disabled="true">${escapeHtml(t('login.forgot'))}</a>
+            </div>
+            ${state.error ? `<div class="error">${escapeHtml(state.error)}</div>` : ''}
+            <button class="btn primary login-submit" type="submit">${escapeHtml(t('login.submit'))}</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  `;
+  bindLanguageSelect();
+  document.getElementById('login-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    try {
+      await login(form.get('account'), form.get('password'));
+    } catch (error) {
+      state.error = error.message;
+      renderLogin();
+    }
+  });
+}
+
+function renderShell(content) {
+  document.title = `${moduleTitle(state.active)} - ${t(APP_NAME_KEY)}`;
+  const groups = navGroups();
+  const nav = Object.entries(groups)
+    .map(([group, items]) => {
+      if (!items.length) return '';
+      return `
+        <div class="nav-group">
+          <div class="nav-group-title">${escapeHtml(t(GROUP_KEYS[group]))}</div>
+          ${items.map(([key, label]) => `<button class="nav-button ${state.active === key ? 'active' : ''}" data-nav="${key}">${escapeHtml(label)}</button>`).join('')}
+        </div>
+      `;
+    })
+    .join('');
+
+  app.innerHTML = `
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-title">${escapeHtml(t(APP_NAME_KEY))}</div>
+          <div class="brand-subtitle">${escapeHtml(t('app.subtitle'))}</div>
+        </div>
+        <button class="nav-button ${state.active === 'dashboard' ? 'active' : ''}" data-nav="dashboard">${escapeHtml(t('nav.dashboard'))}</button>
+        ${nav}
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-title">${escapeHtml(moduleTitle(state.active))}</div>
+          <div class="user-line">
+            ${languageSelect()}
+            <span>${escapeHtml(state.user || t('user.fallback'))}</span>
+            <button class="btn ghost" id="logout-button">${escapeHtml(t('action.logout'))}</button>
+          </div>
+        </header>
+        <section class="content">
+          ${state.message ? `<div class="notice">${escapeHtml(state.message)}</div>` : ''}
+          ${state.error ? `<div class="error">${escapeHtml(state.error)}</div>` : ''}
+          ${content}
+        </section>
+      </main>
+    </div>
+  `;
+  bindLanguageSelect();
+  document.querySelectorAll('[data-nav]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        await openModule(button.dataset.nav);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  });
+  document.getElementById('logout-button').addEventListener('click', logout);
+}
+
+function bindLanguageSelect() {
+  document.querySelectorAll('#language-select').forEach((select) => {
+    select.addEventListener('change', () => {
+      state.currentLang = select.value;
+      localStorage.setItem('pm_lang', state.currentLang);
+      render();
+    });
+  });
+}
+
+function renderDashboard() {
+  renderShell(`
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(t('dashboard.title'))}</h2>
+        <p>${escapeHtml(t('dashboard.desc'))}</p>
+      </div>
+    </div>
+    <div class="metric-grid">
+      <div class="metric"><span>${escapeHtml(t('dashboard.cgi'))}</span><strong>${Object.keys(cgiModules).length}</strong></div>
+      <div class="metric"><span>${escapeHtml(t('dashboard.docs'))}</span><strong>${Object.keys(documentModules).length}</strong></div>
+      <div class="metric"><span>${escapeHtml(t('dashboard.records'))}</span><strong>${Object.keys(state.recordSchemas).length}</strong></div>
+      <div class="metric"><span>${escapeHtml(t('dashboard.storage'))}</span><strong>storage</strong></div>
+    </div>
+  `);
+}
+
+function fieldValue(field, item) {
+  if (!item) return field.type === 'checkbox' ? true : '';
+  if (field.name === 'name' && item.device_name) return item.device_name;
+  const value = item[field.name];
+  if (Array.isArray(value)) return value.join(',');
+  return value ?? '';
+}
+
+function renderField(field, item = null) {
+  const value = fieldValue(field, item);
+  const label = field.labelKey ? t(field.labelKey) : trRaw(field.label);
+  if (field.type === 'checkbox') {
+    return `
+      <label class="check-row">
+        <input type="checkbox" name="${field.name}" ${value === true || value === 'true' ? 'checked' : ''} />
+        ${escapeHtml(label)}
+      </label>
+    `;
+  }
+  if (field.type === 'textarea') {
+    return `
+      <div class="form-field">
+        <label>${escapeHtml(label)}</label>
+        <textarea name="${field.name}">${escapeHtml(value)}</textarea>
+      </div>
+    `;
+  }
+  if (field.type === 'select' || field.type === 'multiselect') {
+    const options = field.staticOptions
+      ? field.staticOptions.map((option) => ({ value: option, label: trRaw(option) }))
+      : field.options();
+    const selectedValues = Array.isArray(item?.[field.name])
+      ? item[field.name].map(String)
+      : String(value || '').split(',').filter(Boolean);
+    return `
+      <div class="form-field">
+        <label>${escapeHtml(label)}</label>
+        <select name="${field.name}" ${field.type === 'multiselect' ? 'multiple size="5"' : ''}>
+          ${options.map((option) => `<option value="${escapeHtml(option.value)}" ${selectedValues.includes(String(option.value)) ? 'selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}
+        </select>
+      </div>
+    `;
+  }
+  return `
+    <div class="form-field">
+      <label>${escapeHtml(label)}</label>
+      <input name="${field.name}" type="${field.type || 'text'}" value="${escapeHtml(value)}" ${field.name === 'password' && state.editing ? `placeholder="${escapeHtml(t('hint.passwordEdit'))}"` : ''} />
+    </div>
+  `;
+}
+
+function formValues(form, fields) {
+  const values = {};
+  fields.forEach((field) => {
+    const control = form.elements[field.name];
+    if (!control) return;
+    if (field.type === 'checkbox') values[field.name] = control.checked;
+    else if (field.type === 'multiselect') values[field.name] = Array.from(control.selectedOptions).map((option) => Number(option.value));
+    else if (field.type === 'number') values[field.name] = control.value === '' ? '' : Number(control.value);
+    else values[field.name] = control.value;
+  });
+  return values;
+}
+
+function defaultColumns(module) {
+  return module.columns || [{ name: 'id', labelKey: 'common.id' }, ...module.fields.map((field) => ({ name: field.name, labelKey: field.labelKey, label: field.label }))];
+}
+
+function displayValue(value) {
+  if (Array.isArray(value)) return value.join(', ');
+  if (typeof value === 'boolean') return value ? t('yes') : t('no');
+  return trRaw(value ?? '');
+}
+
+function renderTable(rows, columns, kind, emptyKey = 'common.emptyData') {
+  if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            ${columns.map((column) => `<th>${escapeHtml(column.labelKey ? t(column.labelKey) : trRaw(column.label))}</th>`).join('')}
+            <th>${escapeHtml(t('common.actions'))}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              ${columns.map((column) => `<td>${escapeHtml(displayValue(column.render ? column.render(row[column.name], row) : row[column.name]))}</td>`).join('')}
+              <td>
+                <div class="row-actions">
+                  <button class="btn" data-edit="${row.id}" data-kind="${kind}">${escapeHtml(t('action.edit'))}</button>
+                  <button class="btn danger" data-delete="${row.id}" data-kind="${kind}">${escapeHtml(t('action.delete'))}</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderCgiModule(key) {
+  const module = cgiModules[key];
+  if (key === 'policies') {
+    renderPolicyModule(key);
+    return;
+  }
+  const rows = state.data[key] || [];
+  const filteredRows = filterRows(key, rows);
+  renderShell(`
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(t(module.titleKey))}</h2>
+        <p>${escapeHtml(t('module.cgiDesc'))}</p>
+      </div>
+      <button class="btn primary" id="new-row">${escapeHtml(key === 'accounts' ? t('action.createAccount') : t('action.create'))}</button>
+    </div>
+    <section class="panel">
+      <div class="panel-title">${escapeHtml(t('module.list'))}</div>
+      ${renderListToolbar(key, filteredRows.length, rows.length)}
+      ${renderTable(filteredRows, defaultColumns(module), 'cgi', rows.length ? 'common.noResults' : 'common.emptyData')}
+    </section>
+    ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderCgiForm(key))}
+  `);
+  bindCgiModule(key);
+}
+
+function renderCgiForm(key) {
+  const module = cgiModules[key];
+  return `
+    <form id="module-form" class="form">
+      ${module.fields.map((field) => renderField(field, state.editing)).join('')}
+      <div class="actions">
+        <button class="btn primary" type="submit">${escapeHtml(t('action.save'))}</button>
+        <button class="btn" type="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </form>
+  `;
+}
+
+function bindCgiModule(key) {
+  const newButton = document.getElementById('new-row');
+  if (newButton) newButton.addEventListener('click', () => openDrawer('form'));
+  const form = document.getElementById('module-form');
+  if (form) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        if (cgiModules[key].custom === 'account') await saveAccount(key, form);
+        else await saveSimpleCgi(key, form);
+        setMessage('common.saved');
+        await openModule(key);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  }
+  bindCommonDrawer();
+  bindListToolbar(key);
+  bindImportForm(key);
+  bindTableButtons(key, 'cgi');
+}
+
+async function saveSimpleCgi(key, form) {
+  const module = cgiModules[key];
+  const values = formValues(form, module.fields);
+  const params = { action: state.editing ? 'update' : 'add', ...values };
+  if (state.editing) params.id = state.editing.id;
+  await cgi(module.service, params);
+}
+
+function parsePermissionText(raw) {
+  return String(raw || '').split(',').map((item) => item.trim()).filter(Boolean);
+}
+
+function renderPolicyModule(key) {
+  const rows = state.data[key] || [];
+  const filteredRows = filterRows(key, rows);
+  renderShell(`
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(t('module.policies'))}</h2>
+        <p>${escapeHtml(t('module.cgiDesc'))}</p>
+      </div>
+      <button class="btn primary" id="new-row">${escapeHtml(t('action.createRole'))}</button>
+    </div>
+    <section class="panel">
+      <div class="panel-title">${escapeHtml(t('module.list'))}</div>
+      ${renderListToolbar(key, filteredRows.length, rows.length)}
+      ${renderPolicyTable(filteredRows, rows.length ? 'common.noResults' : 'common.emptyData')}
+    </section>
+    ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderPolicyForm())}
+  `);
+  bindPolicyModule(key);
+}
+
+function renderPolicyTable(rows, emptyKey = 'common.emptyData') {
+  if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>${escapeHtml(t('common.id'))}</th>
+            <th>${escapeHtml(t('field.roleName'))}</th>
+            <th>${escapeHtml(t('field.rolePermissions'))}</th>
+            <th>${escapeHtml(t('common.description'))}</th>
+            <th>${escapeHtml(t('common.actions'))}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td>${row.id}</td>
+              <td>${escapeHtml(row.name)}</td>
+              <td>${escapeHtml(summarizeRole(row.permissions || []))}</td>
+              <td>${escapeHtml(row.description || '')}</td>
+              <td>
+                <div class="row-actions">
+                  <button class="btn" data-edit="${row.id}" data-kind="policy">${escapeHtml(t('action.edit'))}</button>
+                  <button class="btn danger" data-delete="${row.id}" data-kind="policy">${escapeHtml(t('action.delete'))}</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function summarizeRole(permissions) {
+  const set = new Set(permissions);
+  return permissionGroups
+    .map((group) => {
+      const count = Object.values(group.actions).flat().filter((permission) => set.has(permission)).length;
+      return count ? `${t(group.labelKey)} ${count}` : '';
+    })
+    .filter(Boolean)
+    .join(' / ');
+}
+
+function renderPolicyForm() {
+  const role = state.editing;
+  const permissions = role ? role.permissions || [] : ROLE_TEMPLATES.viewer.permissions;
+  return `
+    <form id="role-form" class="form">
+      <div class="form-field">
+        <label>${escapeHtml(t('field.roleName'))}</label>
+        <input name="name" value="${escapeHtml(role?.name || '')}" required />
+      </div>
+      <div class="form-field">
+        <label>${escapeHtml(t('common.description'))}</label>
+        <textarea name="description">${escapeHtml(role?.description || '')}</textarea>
+      </div>
+      <div class="form-field">
+        <label>${escapeHtml(t('field.roleTemplate'))}</label>
+        <div class="inline-control">
+          <select id="role-template">
+            ${Object.entries(ROLE_TEMPLATES).map(([key, template]) => `<option value="${key}">${escapeHtml(t(template.labelKey))}</option>`).join('')}
+            <option value="custom">${escapeHtml(t('role.template.custom'))}</option>
+          </select>
+          <button class="btn" type="button" id="apply-role-template">${escapeHtml(t('action.applyTemplate'))}</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label>${escapeHtml(t('field.rolePermissions'))}</label>
+        ${renderPermissionMatrix(permissions)}
+      </div>
+      <details class="advanced-permissions">
+        <summary>${escapeHtml(t('field.advancedPermissions'))}</summary>
+        <p>${escapeHtml(t('hint.advancedPermissions'))}</p>
+        <textarea name="advanced_permissions">${escapeHtml(permissions.join(', '))}</textarea>
+      </details>
+      <div class="actions">
+        <button class="btn primary" type="submit">${escapeHtml(t('action.save'))}</button>
+        <button class="btn" type="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </form>
+  `;
+}
+
+function renderPermissionMatrix(permissions) {
+  const set = new Set(permissions);
+  const actions = ['view', 'create', 'update', 'delete', 'download', 'tags'];
+  return `
+    <div class="permission-matrix">
+      <div class="permission-row permission-head">
+        <span></span>
+        ${actions.map((action) => `<span>${escapeHtml(t(`permission.${action}`))}</span>`).join('')}
+      </div>
+      ${permissionGroups.map((group) => `
+        <div class="permission-row">
+          <strong>${escapeHtml(t(group.labelKey))}</strong>
+          ${actions.map((action) => {
+            const actionPermissions = group.actions[action] || [];
+            const disabled = actionPermissions.length === 0;
+            const checked = actionPermissions.length > 0 && actionPermissions.every((permission) => set.has(permission));
+            return `<label><input type="checkbox" data-permission-group="${group.key}" data-permission-action="${action}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} /></label>`;
+          }).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function selectedMatrixPermissions(form) {
+  const permissions = [];
+  form.querySelectorAll('[data-permission-group]:checked').forEach((input) => {
+    const group = permissionGroups.find((item) => item.key === input.dataset.permissionGroup);
+    permissions.push(...(group?.actions[input.dataset.permissionAction] || []));
+  });
+  permissions.push(...parsePermissionText(form.elements.advanced_permissions.value));
+  return [...new Set(permissions)].sort();
+}
+
+function syncAdvancedPermissions(form) {
+  form.elements.advanced_permissions.value = selectedMatrixPermissions(form).join(', ');
+}
+
+function bindPolicyModule(key) {
+  document.getElementById('new-row')?.addEventListener('click', () => openDrawer('form'));
+  document.querySelectorAll('[data-edit][data-kind="policy"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const rows = state.data[key] || [];
+      openDrawer('form', rows.find((row) => String(row.id) === String(button.dataset.edit)));
+    });
+  });
+  document.querySelectorAll('[data-delete][data-kind="policy"]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!confirm(t('common.confirmDelete'))) return;
+      try {
+        await cgi(cgiModules[key].service, { action: 'remove', id: button.dataset.delete });
+        setMessage('common.deleted');
+        await openModule(key);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  });
+  bindCommonDrawer();
+  bindListToolbar(key);
+  bindImportForm(key);
+  const form = document.getElementById('role-form');
+  if (!form) return;
+  form.querySelectorAll('[data-permission-group]').forEach((input) => input.addEventListener('change', () => syncAdvancedPermissions(form)));
+  document.getElementById('apply-role-template')?.addEventListener('click', () => {
+    const template = ROLE_TEMPLATES[document.getElementById('role-template').value];
+    if (!template) return;
+    state.editing = {
+      ...(state.editing || {}),
+      name: form.elements.name.value,
+      description: form.elements.description.value,
+      permissions: template.permissions,
+    };
+    renderPolicyModule(key);
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await savePolicy(key, form);
+      setMessage('common.saved');
+      await openModule(key);
+    } catch (error) {
+      setError(error.message);
+    }
+  });
+}
+
+async function savePolicy(key, form) {
+  const module = cgiModules[key];
+  const requested = selectedMatrixPermissions(form);
+  if (!requested.length) throw new Error(t('common.needPermission'));
+  const values = {
+    name: form.elements.name.value,
+    description: form.elements.description.value,
+  };
+  if (state.editing?.id) {
+    await cgi(module.service, { action: 'update', id: state.editing.id, name: values.name, description: values.description });
+    const oldSet = new Set(state.editing.permissions || []);
+    const newSet = new Set(requested);
+    const add = requested.filter((item) => !oldSet.has(item));
+    const remove = [...oldSet].filter((item) => !newSet.has(item));
+    if (add.length) await cgi(module.service, { action: 'add_permission', id: state.editing.id, permissions: add.join(',') });
+    if (remove.length) await cgi(module.service, { action: 'remove_permission', id: state.editing.id, permissions: remove.join(',') });
+  } else {
+    const data = await cgi(module.service, { action: 'add', name: values.name, description: values.description });
+    await cgi(module.service, { action: 'add_permission', id: data.new_policy, permissions: requested.join(',') });
+  }
+}
+
+async function saveAccount(key, form) {
+  const module = cgiModules[key];
+  const values = formValues(form, module.fields);
+  const policies = values.policies || [];
+  if (!policies.length && !state.editing) throw new Error(t('common.needRole'));
+  if (state.editing) {
+    const params = {
+      action: 'update',
+      id: state.editing.id,
+      name: values.name,
+      account: values.account,
+      description: values.description,
+      enable: values.enable,
+    };
+    if (values.password) params.password = values.password;
+    await cgi(module.service, params);
+    const oldSet = new Set((state.editing.policies || []).map(Number));
+    const newSet = new Set(policies.map(Number));
+    for (const id of newSet) {
+      if (!oldSet.has(id)) await cgi(module.service, { action: 'add_policy', id: state.editing.id, policy: id });
+    }
+    for (const id of oldSet) {
+      if (!newSet.has(id)) await cgi(module.service, { action: 'remove_policy', id: state.editing.id, policy: id });
+    }
+  } else {
+    const data = await cgi(module.service, {
+      action: 'add',
+      name: values.name,
+      account: values.account,
+      password: values.password,
+      default_policy: policies[0],
+      description: values.description,
+      enable: values.enable,
+    });
+    for (const id of policies.slice(1)) await cgi(module.service, { action: 'add_policy', id: data.new_account, policy: id });
+  }
+}
+
+function bindTableButtons(key, kind) {
+  document.querySelectorAll(`[data-edit][data-kind="${kind}"]`).forEach((button) => {
+    button.addEventListener('click', () => {
+      const rows = state.data[key] || [];
+      openDrawer('form', rows.find((row) => String(row.id) === String(button.dataset.edit)));
+    });
+  });
+  document.querySelectorAll(`[data-delete][data-kind="${kind}"]`).forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!confirm(t('common.confirmDelete'))) return;
+      try {
+        if (kind === 'cgi') await deleteCgiRow(key, button.dataset.delete);
+        if (kind === 'document') await deleteDocumentRow(key, button.dataset.delete);
+        if (kind === 'record') await deleteRecordRow(key, button.dataset.delete);
+        setMessage('common.deleted');
+        await openModule(key);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  });
+}
+
+async function deleteCgiRow(key, id) {
+  await cgi(cgiModules[key].service, { action: 'remove', id });
+}
+
+function renderDocumentModule(key) {
+  const module = documentModules[key];
+  const rows = state.data[key] || [];
+  const filteredRows = filterRows(key, rows);
+  const tags = state.lookups[key]?.tags || [];
+  renderShell(`
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(t(module.titleKey))}</h2>
+        <p>${escapeHtml(t('module.docDesc'))}</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="manage-tags">${escapeHtml(t('action.manageTags'))}</button>
+        <button class="btn primary" id="new-row">${escapeHtml(t('action.createFile'))}</button>
+      </div>
+    </div>
+    <section class="panel">
+      <div class="panel-title">${escapeHtml(t('module.fileList'))}</div>
+      ${renderListToolbar(key, filteredRows.length, rows.length)}
+      ${renderDocumentTable(filteredRows, tags, rows.length ? 'common.noResults' : 'common.emptyFile')}
+    </section>
+    ${renderDrawerIfNeeded(() => state.drawer === 'tags' ? renderTagForm(tags) : state.drawer === 'import' ? renderImportDrawer(key) : renderDocumentForm(key, tags))}
+  `);
+  bindDocumentModule(key);
+}
+
+function renderDocumentForm(key, tags) {
+  return `
+    <form id="document-form" class="form">
+      ${renderField({ name: 'title', labelKey: 'field.title' }, state.editing)}
+      ${renderField({ name: 'description', labelKey: 'common.description', type: 'textarea' }, state.editing)}
+      <div class="form-field">
+        <label>${escapeHtml(t('common.tag'))}</label>
+        <select name="tag">
+          <option value="0">${escapeHtml(t('common.noTag'))}</option>
+          ${tags.map((tag) => `<option value="${tag.id}" ${String(state.editing?.tag || 0) === String(tag.id) ? 'selected' : ''}>${escapeHtml(tag.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-field">
+        <label>${escapeHtml(t('common.file'))}</label>
+        <input name="file" type="file" ${state.editing ? '' : 'required'} />
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="submit">${escapeHtml(t('action.save'))}</button>
+        <button class="btn" type="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </form>
+  `;
+}
+
+function renderTagForm(tags) {
+  return `
+    <form id="tag-form" class="form">
+      <div class="tag-list">
+        ${tags.map((tag) => `<span>${escapeHtml(tag.name)}</span>`).join('') || `<span>${escapeHtml(t('common.noTag'))}</span>`}
+      </div>
+      <div class="form-field">
+        <label>${escapeHtml(t('field.addTag'))}</label>
+        <input name="name" />
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="submit">${escapeHtml(t('field.addTag'))}</button>
+        <button class="btn" type="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </form>
+  `;
+}
+
+function renderDocumentTable(rows, tags, emptyKey = 'common.emptyFile') {
+  if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
+  const tagName = (id) => tags.find((tag) => String(tag.id) === String(id))?.name || '';
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>${escapeHtml(t('common.id'))}</th>
+            <th>${escapeHtml(t('field.title'))}</th>
+            <th>${escapeHtml(t('common.description'))}</th>
+            <th>${escapeHtml(t('common.tag'))}</th>
+            <th>${escapeHtml(t('field.uploadTime'))}</th>
+            <th>${escapeHtml(t('field.user'))}</th>
+            <th>${escapeHtml(t('common.file'))}</th>
+            <th>${escapeHtml(t('common.actions'))}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td>${row.id}</td>
+              <td>${escapeHtml(row.title)}</td>
+              <td>${escapeHtml(row.description)}</td>
+              <td>${escapeHtml(tagName(row.tag))}</td>
+              <td>${escapeHtml(row.upload_time ? new Date(row.upload_time * 1000).toLocaleString() : '')}</td>
+              <td>${escapeHtml(row.user)}</td>
+              <td>${row.file_path ? `<button class="btn" data-download="${row.id}" data-path="${escapeHtml(row.file_path)}">${escapeHtml(t('action.download'))}</button>` : ''}</td>
+              <td>
+                <div class="row-actions">
+                  <button class="btn" data-edit="${row.id}" data-kind="document">${escapeHtml(t('action.edit'))}</button>
+                  <button class="btn danger" data-delete="${row.id}" data-kind="document">${escapeHtml(t('action.delete'))}</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function bindDocumentModule(key) {
+  const module = documentModules[key];
+  document.getElementById('new-row')?.addEventListener('click', () => openDrawer('form'));
+  document.getElementById('manage-tags')?.addEventListener('click', () => openDrawer('tags'));
+  const documentForm = document.getElementById('document-form');
+  if (documentForm) {
+    documentForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const form = event.currentTarget;
+        const payload = {
+          action: state.editing ? 'update' : 'add',
+          title: form.elements.title.value,
+          description: form.elements.description.value,
+          tag: Number(form.elements.tag.value || 0),
+        };
+        if (state.editing) payload.id = state.editing.id;
+        const body = new FormData();
+        body.append('param', JSON.stringify(payload));
+        if (form.elements.file.files[0]) body.append('file', form.elements.file.files[0]);
+        await requestJson(`/${module.service}.cgi`, { method: 'POST', body });
+        setMessage('common.saved');
+        await openModule(key);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  }
+  const tagForm = document.getElementById('tag-form');
+  if (tagForm) {
+    tagForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const name = event.currentTarget.elements.name.value;
+        if (!name) return;
+        await cgi(module.service, { action: 'add_tag', name });
+        setMessage('common.tagCreated');
+        await openModule(key);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  }
+  bindCommonDrawer();
+  bindListToolbar(key);
+  bindImportForm(key);
+  bindTableButtons(key, 'document');
+  document.querySelectorAll('[data-download]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const blob = await requestJson(cgiUrl(module.service, { action: 'get_file', file_path: button.dataset.path }), { method: 'GET' });
+        downloadBlob(blob, button.dataset.path.split('/').pop());
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  });
+}
+
+async function deleteDocumentRow(key, id) {
+  await cgi(documentModules[key].service, { action: 'remove', id });
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename || 'download';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function renderRecordModule(key) {
+  const schema = state.recordSchemas[key];
+  const rows = state.data[key] || [];
+  const filteredRows = filterRows(key, rows);
+  renderShell(`
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(trRaw(schema.title))}</h2>
+        <p>${escapeHtml(t('module.recordDesc'))}</p>
+      </div>
+      <button class="btn primary" id="new-row">${escapeHtml(t('action.createRecord'))}</button>
+    </div>
+    <section class="panel">
+      <div class="panel-title">${escapeHtml(t('module.recordList'))}</div>
+      ${renderListToolbar(key, filteredRows.length, rows.length)}
+      ${renderRecordTable(filteredRows, schema, rows.length ? 'common.noResults' : 'common.emptyRecord')}
+    </section>
+    ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderRecordForm(schema))}
+  `);
+  bindRecordModule(key);
+}
+
+function renderRecordForm(schema) {
+  const itemData = state.editing?.data || null;
+  return `
+    <form id="record-form" class="form">
+      ${schema.fields.map((field) => renderField(field, itemData)).join('')}
+      ${schema.file ? `<div class="form-field"><label>${escapeHtml(t('field.relatedFile'))}</label><input name="file" type="file" /></div>` : ''}
+      <div class="actions">
+        <button class="btn primary" type="submit">${escapeHtml(t('action.save'))}</button>
+        <button class="btn" type="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </form>
+  `;
+}
+
+function renderRecordTable(rows, schema, emptyKey = 'common.emptyRecord') {
+  if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>${escapeHtml(t('common.id'))}</th>
+            ${schema.fields.slice(0, 7).map((field) => `<th>${escapeHtml(trRaw(field.label))}</th>`).join('')}
+            <th>${escapeHtml(t('common.file'))}</th>
+            <th>${escapeHtml(t('common.actions'))}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td>${row.id}</td>
+              ${schema.fields.slice(0, 7).map((field) => `<td>${escapeHtml(displayValue(row.data[field.name]))}</td>`).join('')}
+              <td>${row.file_path ? `<button class="btn" data-record-download="${row.id}">${escapeHtml(t('action.download'))}</button>` : ''}</td>
+              <td>
+                <div class="row-actions">
+                  <button class="btn" data-edit="${row.id}" data-kind="record">${escapeHtml(t('action.edit'))}</button>
+                  <button class="btn danger" data-delete="${row.id}" data-kind="record">${escapeHtml(t('action.delete'))}</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function bindRecordModule(key) {
+  const schema = state.recordSchemas[key];
+  document.getElementById('new-row')?.addEventListener('click', () => openDrawer('form'));
+  const form = document.getElementById('record-form');
+  if (form) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const values = formValues(form, schema.fields);
+        let options;
+        if (schema.file && form.elements.file.files[0]) {
+          const body = new FormData();
+          body.append('param', JSON.stringify(values));
+          body.append('file', form.elements.file.files[0]);
+          options = { method: state.editing ? 'PUT' : 'POST', body };
+        } else {
+          options = { method: state.editing ? 'PUT' : 'POST', json: values };
+        }
+        const url = state.editing ? `/api/module-records/${key}/${state.editing.id}` : `/api/module-records/${key}`;
+        await requestJson(url, options);
+        setMessage('common.saved');
+        await openModule(key);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  }
+  bindCommonDrawer();
+  bindListToolbar(key);
+  bindImportForm(key);
+  bindTableButtons(key, 'record');
+  document.querySelectorAll('[data-record-download]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const blob = await requestJson(`/api/module-records/${key}/${button.dataset.recordDownload}/file`, { method: 'GET' });
+        downloadBlob(blob, `${key}-${button.dataset.recordDownload}`);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  });
+}
+
+async function deleteRecordRow(key, id) {
+  await requestJson(`/api/module-records/${key}/${id}`, { method: 'DELETE' });
+}
+
+function renderImportResult(result) {
+  if (!result) return '';
+  return `
+    <div class="import-result">
+      <strong>${escapeHtml(t('import.resultTitle'))}</strong>
+      <p>${escapeHtml(importSummary(result))}</p>
+      ${result.errors.length ? `
+        <div class="import-errors">
+          ${result.errors.slice(0, 12).map((error) => `<div>${escapeHtml(formatText('import.errorLine', { row: error.row, message: error.message }))}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderImportDrawer(key) {
+  const schema = getModuleImportSchema(key);
+  return `
+    <form id="import-form" class="form">
+      <p class="import-help">${escapeHtml(t(schema.helpKey))}</p>
+      <div class="import-columns">
+        ${schema.columns.map((column) => `<span>${escapeHtml(columnLabel(column))}</span>`).join('')}
+      </div>
+      <div class="form-field">
+        <label>${escapeHtml(t('field.importFile'))}</label>
+        <input name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+      </div>
+      ${renderImportResult(state.importResult)}
+      <div class="actions">
+        <button class="btn primary" type="submit">${escapeHtml(t('action.startImport'))}</button>
+        <button class="btn" type="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </form>
+  `;
+}
+
+function bindImportForm(key) {
+  const form = document.getElementById('import-form');
+  if (!form) return;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const file = event.currentTarget.elements.file.files[0];
+    if (!file) {
+      setError(t('import.needFile'));
+      return;
+    }
+    try {
+      const rows = await excelObjectsFromFile(file);
+      const result = await importRows(key, rows);
+      await reloadActiveModule();
+      state.drawer = 'import';
+      state.editing = null;
+      state.importResult = result;
+      setMessageText(importSummary(result));
+      render();
+    } catch (error) {
+      setError(error.message);
+    }
+  });
+}
+
+function renderDrawerIfNeeded(contentRenderer) {
+  if (!state.drawer) return '';
+  const title = drawerTitle();
+  return `
+    <div class="drawer-backdrop" role="presentation">
+      <aside class="drawer" role="dialog" aria-modal="true">
+        <div class="drawer-head">
+          <h3>${escapeHtml(title)}</h3>
+          <button class="btn" id="drawer-close" type="button">${escapeHtml(t('action.close'))}</button>
+        </div>
+        ${contentRenderer()}
+      </aside>
+    </div>
+  `;
+}
+
+function drawerTitle() {
+  if (state.drawer === 'import') return t('action.importCsv');
+  if (state.drawer === 'tags') return t('action.manageTags');
+  if (state.editing) return t('action.edit');
+  if (state.active === 'policies') return t('action.createRole');
+  if (state.active === 'accounts') return t('action.createAccount');
+  if (documentModules[state.active]) return t('action.createFile');
+  if (state.recordSchemas[state.active]) return t('action.createRecord');
+  return t('action.create');
+}
+
+function bindCommonDrawer() {
+  document.getElementById('drawer-close')?.addEventListener('click', closeDrawer);
+  document.getElementById('cancel-edit')?.addEventListener('click', closeDrawer);
+}
+
+function render() {
+  if (!state.token) {
+    renderLogin();
+    return;
+  }
+  if (state.active === 'dashboard') {
+    renderDashboard();
+    return;
+  }
+  if (cgiModules[state.active]) {
+    renderCgiModule(state.active);
+    return;
+  }
+  if (documentModules[state.active]) {
+    renderDocumentModule(state.active);
+    return;
+  }
+  if (state.recordSchemas[state.active]) {
+    renderRecordModule(state.active);
+    return;
+  }
+  renderDashboard();
+}
+
+async function bootstrap() {
+  if (!state.token) {
+    renderLogin();
+    return;
+  }
+  try {
+    const info = await cgi('LoginManageService', { action: 'check_token', token: state.token });
+    state.user = info.name;
+    state.permissions = info.permissions || [];
+    localStorage.setItem('teamwork_permissions', JSON.stringify(state.permissions));
+    await loadRecordSchemas();
+    render();
+  } catch (_error) {
+    await logout();
+  }
+}
+
+bootstrap();
