@@ -19,6 +19,7 @@ const state = {
   active: 'dashboard',
   editing: null,
   drawer: null,
+  preview: null,
   filters: {},
   importResult: null,
   data: {},
@@ -55,6 +56,7 @@ const i18n = {
     'action.edit': '编辑',
     'action.delete': '删除',
     'action.download': '下载',
+    'action.preview': '在线预览',
     'action.downloadTemplate': '下载模板',
     'action.importCsv': '汇入 Excel',
     'action.exportCsv': '汇出 Excel',
@@ -194,6 +196,11 @@ const i18n = {
     'import.accountNeedPassword': '新增账号时密码必填',
     'import.accountNeedRole': '新增账号时至少要有一个角色',
     'import.policyNeedPermission': '新增角色时权限字串必填',
+    'preview.loading': '预览载入中...',
+    'preview.unsupportedTitle': '此格式无法在线预览',
+    'preview.unsupportedDesc': '请下载文件后使用本机软件查看。',
+    'preview.loadFailed': '文件载入失败',
+    'preview.textTruncated': '文件内容较大，仅显示前段内容。',
     'lang.label': '语言',
     'lang.zh-TW': '繁體中文',
     'lang.zh-CN': '简体中文',
@@ -227,6 +234,7 @@ const i18n = {
     'action.edit': '編輯',
     'action.delete': '刪除',
     'action.download': '下載',
+    'action.preview': '線上預覽',
     'action.downloadTemplate': '下載範本',
     'action.importCsv': '匯入 Excel',
     'action.exportCsv': '匯出 Excel',
@@ -366,6 +374,11 @@ const i18n = {
     'import.accountNeedPassword': '新增帳號時密碼必填',
     'import.accountNeedRole': '新增帳號時至少要有一個角色',
     'import.policyNeedPermission': '新增角色時權限字串必填',
+    'preview.loading': '預覽載入中...',
+    'preview.unsupportedTitle': '此格式無法線上預覽',
+    'preview.unsupportedDesc': '請下載文件後使用本機軟體查看。',
+    'preview.loadFailed': '文件載入失敗',
+    'preview.textTruncated': '文件內容較大，僅顯示前段內容。',
     'lang.label': '語言',
     'lang.zh-TW': '繁體中文',
     'lang.zh-CN': '简体中文',
@@ -399,6 +412,7 @@ const i18n = {
     'action.edit': 'Edit',
     'action.delete': 'Delete',
     'action.download': 'Download',
+    'action.preview': 'Preview',
     'action.downloadTemplate': 'Download Template',
     'action.importCsv': 'Import Excel',
     'action.exportCsv': 'Export Excel',
@@ -538,6 +552,11 @@ const i18n = {
     'import.accountNeedPassword': 'Password is required for new accounts',
     'import.accountNeedRole': 'Select at least one role for new accounts',
     'import.policyNeedPermission': 'Permission strings are required for new roles',
+    'preview.loading': 'Loading preview...',
+    'preview.unsupportedTitle': 'This format cannot be previewed online',
+    'preview.unsupportedDesc': 'Download the file and open it with a local application.',
+    'preview.loadFailed': 'File preview failed',
+    'preview.textTruncated': 'This file is large, so only the first portion is shown.',
     'lang.label': 'Language',
     'lang.zh-TW': '繁體中文',
     'lang.zh-CN': '简体中文',
@@ -1068,6 +1087,70 @@ async function excelObjectsFromFile(file) {
 
 function pathFileName(path) {
   return String(path || '').split('/').pop() || '';
+}
+
+const TEXT_PREVIEW_LIMIT = 180000;
+
+function releasePreview() {
+  if (state.preview?.objectUrl) URL.revokeObjectURL(state.preview.objectUrl);
+}
+
+function closePreview() {
+  releasePreview();
+  state.preview = null;
+  render();
+}
+
+function previewKindFromFile(filename, contentType = '') {
+  const type = String(contentType || '').toLowerCase();
+  const ext = String(filename || '').split('.').pop().toLowerCase();
+  if (type.includes('pdf') || ext === 'pdf') return 'pdf';
+  if (type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext)) return 'image';
+  if (type.startsWith('text/') || ['txt', 'md', 'json', 'csv', 'log', 'xml', 'html', 'css', 'js', 'ts', 'yaml', 'yml'].includes(ext)) return 'text';
+  return 'unsupported';
+}
+
+async function fetchPreviewBlob(source) {
+  return requestJson(source.url, { method: 'GET' });
+}
+
+async function openPreview(source) {
+  releasePreview();
+  const previewId = `${Date.now()}-${Math.random()}`;
+  const filename = source.filename || pathFileName(source.path) || t('common.file');
+  state.preview = { id: previewId, status: 'loading', filename };
+  state.error = '';
+  render();
+
+  try {
+    const blob = await fetchPreviewBlob(source);
+    if (state.preview?.id !== previewId) return;
+    const kind = previewKindFromFile(filename, blob.type);
+    if (kind === 'text') {
+      const textBlob = blob.size > TEXT_PREVIEW_LIMIT ? blob.slice(0, TEXT_PREVIEW_LIMIT) : blob;
+      const text = await textBlob.text();
+      if (state.preview?.id !== previewId) return;
+      state.preview = { id: previewId, status: 'ready', kind, filename, blob, text, truncated: blob.size > TEXT_PREVIEW_LIMIT };
+      render();
+      return;
+    }
+    if (kind === 'pdf' || kind === 'image') {
+      const objectUrl = URL.createObjectURL(blob);
+      if (state.preview?.id !== previewId) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      state.preview = { id: previewId, status: 'ready', kind, filename, blob, objectUrl };
+      render();
+      return;
+    }
+    state.preview = { id: previewId, status: 'unsupported', kind, filename, blob };
+    render();
+  } catch (error) {
+    if (state.preview?.id !== previewId) return;
+    state.preview = { id: previewId, status: 'error', filename, message: error.message };
+    render();
+  }
 }
 
 function fieldLabelColumn(field, overrides = {}) {
@@ -1659,6 +1742,7 @@ async function login(account, password) {
 }
 
 async function logout() {
+  releasePreview();
   localStorage.removeItem('teamwork_token');
   localStorage.removeItem('teamwork_refresh');
   localStorage.removeItem('teamwork_user');
@@ -1669,6 +1753,7 @@ async function logout() {
   state.permissions = [];
   state.active = 'dashboard';
   state.drawer = null;
+  state.preview = null;
   state.editing = null;
   state.data = {};
   state.recordSchemas = {};
@@ -1709,9 +1794,11 @@ async function loadRecordModule(key) {
 }
 
 async function openModule(key) {
+  releasePreview();
   state.active = key;
   state.editing = null;
   state.drawer = null;
+  state.preview = null;
   state.error = '';
   if (key === 'dashboard') {
     render();
@@ -1866,6 +1953,7 @@ function renderShell(content) {
         </section>
       </main>
     </div>
+    ${renderPreviewModal()}
   `;
   bindLanguageSelect();
   document.querySelectorAll('[data-nav]').forEach((button) => {
@@ -1878,6 +1966,7 @@ function renderShell(content) {
     });
   });
   document.getElementById('logout-button').addEventListener('click', logout);
+  bindPreviewModal();
 }
 
 function bindLanguageSelect() {
@@ -2460,7 +2549,12 @@ function renderDocumentTable(rows, tags, emptyKey = 'common.emptyFile') {
               <td>${escapeHtml(tagName(row.tag))}</td>
               <td>${escapeHtml(row.upload_time ? new Date(row.upload_time * 1000).toLocaleString() : '')}</td>
               <td>${escapeHtml(row.user)}</td>
-              <td>${row.file_path ? `<button class="btn" data-download="${row.id}" data-path="${escapeHtml(row.file_path)}">${escapeHtml(t('action.download'))}</button>` : ''}</td>
+              <td>${row.file_path ? `
+                <div class="file-actions">
+                  <button class="btn" data-preview-document="${row.id}" data-path="${escapeHtml(row.file_path)}" data-filename="${escapeHtml(pathFileName(row.file_path))}">${escapeHtml(t('action.preview'))}</button>
+                  <button class="btn" data-download="${row.id}" data-path="${escapeHtml(row.file_path)}">${escapeHtml(t('action.download'))}</button>
+                </div>
+              ` : ''}</td>
               <td>
                 <div class="row-actions">
                   <button class="btn" data-edit="${row.id}" data-kind="document">${escapeHtml(t('action.edit'))}</button>
@@ -2522,6 +2616,15 @@ function bindDocumentModule(key) {
   bindListToolbar(key);
   bindImportForm(key);
   bindTableButtons(key, 'document');
+  document.querySelectorAll('[data-preview-document]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      await openPreview({
+        url: cgiUrl(module.service, { action: 'get_file', file_path: button.dataset.path }),
+        filename: button.dataset.filename || button.dataset.path.split('/').pop(),
+        path: button.dataset.path,
+      });
+    });
+  });
   document.querySelectorAll('[data-download]').forEach((button) => {
     button.addEventListener('click', async () => {
       try {
@@ -2603,7 +2706,12 @@ function renderRecordTable(rows, schema, emptyKey = 'common.emptyRecord') {
             <tr>
               <td>${row.id}</td>
               ${schema.fields.slice(0, 7).map((field) => `<td>${escapeHtml(displayValue(row.data[field.name]))}</td>`).join('')}
-              <td>${row.file_path ? `<button class="btn" data-record-download="${row.id}">${escapeHtml(t('action.download'))}</button>` : ''}</td>
+              <td>${row.file_path ? `
+                <div class="file-actions">
+                  <button class="btn" data-record-preview="${row.id}" data-filename="${escapeHtml(pathFileName(row.file_path) || `${key}-${row.id}`)}">${escapeHtml(t('action.preview'))}</button>
+                  <button class="btn" data-record-download="${row.id}" data-filename="${escapeHtml(pathFileName(row.file_path) || `${key}-${row.id}`)}">${escapeHtml(t('action.download'))}</button>
+                </div>
+              ` : ''}</td>
               <td>
                 <div class="row-actions">
                   <button class="btn" data-edit="${row.id}" data-kind="record">${escapeHtml(t('action.edit'))}</button>
@@ -2649,11 +2757,19 @@ function bindRecordModule(key) {
   bindListToolbar(key);
   bindImportForm(key);
   bindTableButtons(key, 'record');
+  document.querySelectorAll('[data-record-preview]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      await openPreview({
+        url: `/api/module-records/${key}/${button.dataset.recordPreview}/file`,
+        filename: button.dataset.filename || `${key}-${button.dataset.recordPreview}`,
+      });
+    });
+  });
   document.querySelectorAll('[data-record-download]').forEach((button) => {
     button.addEventListener('click', async () => {
       try {
         const blob = await requestJson(`/api/module-records/${key}/${button.dataset.recordDownload}/file`, { method: 'GET' });
-        downloadBlob(blob, `${key}-${button.dataset.recordDownload}`);
+        downloadBlob(blob, button.dataset.filename || `${key}-${button.dataset.recordDownload}`);
       } catch (error) {
         setError(error.message);
       }
@@ -2756,6 +2872,78 @@ function drawerTitle() {
 function bindCommonDrawer() {
   document.getElementById('drawer-close')?.addEventListener('click', closeDrawer);
   document.getElementById('cancel-edit')?.addEventListener('click', closeDrawer);
+}
+
+function renderPreviewBody(preview) {
+  if (!preview || preview.status === 'loading') {
+    return `<div class="preview-message">${escapeHtml(t('preview.loading'))}</div>`;
+  }
+  if (preview.status === 'error') {
+    return `
+      <div class="preview-message error">
+        <strong>${escapeHtml(t('preview.loadFailed'))}</strong>
+        <span>${escapeHtml(preview.message || '')}</span>
+      </div>
+    `;
+  }
+  if (preview.status === 'unsupported') {
+    return `
+      <div class="preview-message">
+        <strong>${escapeHtml(t('preview.unsupportedTitle'))}</strong>
+        <span>${escapeHtml(t('preview.unsupportedDesc'))}</span>
+      </div>
+    `;
+  }
+  if (preview.kind === 'pdf') {
+    return `<iframe class="preview-frame" src="${escapeHtml(preview.objectUrl)}" title="${escapeHtml(preview.filename)}"></iframe>`;
+  }
+  if (preview.kind === 'image') {
+    return `<div class="preview-image-wrap"><img src="${escapeHtml(preview.objectUrl)}" alt="${escapeHtml(preview.filename)}" /></div>`;
+  }
+  if (preview.kind === 'text') {
+    return `
+      ${preview.truncated ? `<div class="preview-truncated">${escapeHtml(t('preview.textTruncated'))}</div>` : ''}
+      <pre class="preview-text">${escapeHtml(preview.text || '')}</pre>
+    `;
+  }
+  return '';
+}
+
+function renderPreviewModal() {
+  const preview = state.preview;
+  if (!preview) return '';
+  const canDownload = preview.blob;
+  return `
+    <div class="preview-backdrop" data-preview-backdrop="true">
+      <section class="preview-modal" role="dialog" aria-modal="true">
+        <div class="preview-head">
+          <div>
+            <h3>${escapeHtml(t('action.preview'))}</h3>
+            <span>${escapeHtml(preview.filename || t('common.file'))}</span>
+          </div>
+          <button class="btn" id="preview-close" type="button">${escapeHtml(t('action.close'))}</button>
+        </div>
+        <div class="preview-body">
+          ${renderPreviewBody(preview)}
+        </div>
+        <div class="preview-foot">
+          ${canDownload ? `<button class="btn primary" id="preview-download" type="button">${escapeHtml(t('action.download'))}</button>` : ''}
+          <button class="btn" id="preview-close-bottom" type="button">${escapeHtml(t('action.close'))}</button>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function bindPreviewModal() {
+  document.getElementById('preview-close')?.addEventListener('click', closePreview);
+  document.getElementById('preview-close-bottom')?.addEventListener('click', closePreview);
+  document.getElementById('preview-download')?.addEventListener('click', () => {
+    if (state.preview?.blob) downloadBlob(state.preview.blob, state.preview.filename);
+  });
+  document.querySelector('[data-preview-backdrop]')?.addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) closePreview();
+  });
 }
 
 function render() {
