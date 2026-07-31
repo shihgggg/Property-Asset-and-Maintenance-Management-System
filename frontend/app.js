@@ -10,6 +10,15 @@ function detectLanguage() {
   return 'en';
 }
 
+function loadNavCollapsed() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('pm_nav_collapsed') || '{}');
+    return saved && typeof saved === 'object' ? saved : {};
+  } catch (_error) {
+    return {};
+  }
+}
+
 const state = {
   token: localStorage.getItem('teamwork_token') || '',
   refreshToken: localStorage.getItem('teamwork_refresh') || '',
@@ -20,6 +29,7 @@ const state = {
   editing: null,
   drawer: null,
   preview: null,
+  navCollapsed: loadNavCollapsed(),
   filters: {},
   importResult: null,
   data: {},
@@ -52,6 +62,8 @@ const i18n = {
     'action.createAccount': '新增账号',
     'action.createFile': '新增文件',
     'action.createRecord': '新增记录',
+    'action.createRepair': '新增报修',
+    'action.followRepair': '跟进',
     'action.manageTags': '管理标签',
     'action.edit': '编辑',
     'action.delete': '删除',
@@ -108,10 +120,12 @@ const i18n = {
     'module.deviceTypes': '设备类型管理',
     'module.devices': '纳管设备清单',
     'module.assetRegulations': '资产管理制度',
-    'module.maintenanceRegulations': '维护计划清单',
+    'module.maintenanceRegulations': '住户报修管理',
     'module.contractorRegulations': '协约厂商管理清单',
     'module.crmp': '危机处理及应变计划',
     'module.ltmp': '长期修改删除计划',
+    'module.repairDesc': '登记社区住户报修、派工跟进、期限控管与结案验收。',
+    'module.repairList': '报修工单清单',
     'field.roleName': '角色名称',
     'field.roleTemplate': '角色模板',
     'field.rolePermissions': '模块权限',
@@ -163,6 +177,27 @@ const i18n = {
     'field.createdAt': '建立时间',
     'field.updatedAt': '更新时间',
     'field.importFile': 'Excel 档案',
+    'field.repairNo': '报修编号',
+    'field.requestDate': '报修日期',
+    'field.residentName': '姓名',
+    'field.contactPhone': '联络电话',
+    'field.address': '地址',
+    'field.availableTime': '可配合时段',
+    'field.faultLocation': '故障位置',
+    'field.occurredAt': '发生时间',
+    'field.urgency': '紧急程度',
+    'field.repairCategory': '维修分类',
+    'field.acceptedBy': '受理人',
+    'field.acceptedDate': '受理日期',
+    'field.assignee': '负责人',
+    'field.contractor': '协力厂商',
+    'field.scheduledAt': '预约处理时间',
+    'field.dueAt': '预计完成期限',
+    'field.completionTime': '完成时间',
+    'field.completionNotes': '处理结果',
+    'field.repairCost': '费用',
+    'field.verificationResult': '验收结果',
+    'field.repairAttachment': '照片/附件',
     'role.template.admin': '系统管理员',
     'role.template.manager': '物业主管',
     'role.template.operator': '资产维运人员',
@@ -185,6 +220,7 @@ const i18n = {
     'hint.passwordEdit': '留空则不变',
     'hint.importCsv': '请使用 Excel 模板汇入。系统会依 ID 或唯一代码更新既有资料，没有匹配资料时新增。',
     'hint.importDocuments': '文件页面的 Excel 只更新既有文件的标题、说明与标签；新增附件请使用「新增文件」。',
+    'hint.importRepair': 'Excel 支持依 ID 或报修编号更新；没有匹配资料时新增。附件或照片请用「新增报修」或「跟进」上传。',
     'import.resultTitle': '汇入结果',
     'import.finished': '汇入完成：新增 {created} 笔，更新 {updated} 笔，略过 {skipped} 笔，错误 {errors} 笔。',
     'import.errorLine': '第 {row} 列：{message}',
@@ -196,6 +232,44 @@ const i18n = {
     'import.accountNeedPassword': '新增账号时密码必填',
     'import.accountNeedRole': '新增账号时至少要有一个角色',
     'import.policyNeedPermission': '新增角色时权限字串必填',
+    'import.repairNeedContact': '新增报修时请填写姓名或联络电话',
+    'repair.empty': '目前没有报修工单',
+    'repair.metric.open': '处理中',
+    'repair.metric.urgent': '紧急/迫切',
+    'repair.metric.overdue': '逾期未结',
+    'repair.metric.doneMonth': '本月完成',
+    'repair.section.request': '报修资料',
+    'repair.section.dispatch': '受理与派工',
+    'repair.section.result': '处理与验收',
+    'repair.overdue': '逾期',
+    'repair.status.new': '新报修',
+    'repair.status.accepted': '已受理',
+    'repair.status.assigned': '已派工',
+    'repair.status.scheduled': '已预约',
+    'repair.status.in_progress': '处理中',
+    'repair.status.waiting_parts': '待料/待厂商',
+    'repair.status.completed': '已完成',
+    'repair.status.verified': '已验收',
+    'repair.status.closed': '已结案',
+    'repair.status.canceled': '已取消',
+    'repair.urgency.general': '一般（例行维修）',
+    'repair.urgency.urgent': '紧急（24小时内处理）',
+    'repair.urgency.immediate': '迫切（立即处理）',
+    'repair.category.plumbing': '给排水',
+    'repair.category.electrical': '电气',
+    'repair.category.elevator': '电梯',
+    'repair.category.fire': '消防',
+    'repair.category.aircon': '空调/通风',
+    'repair.category.security': '门禁/安防',
+    'repair.category.public_area': '公共区域',
+    'repair.category.unit': '住户室内',
+    'repair.category.other': '其他',
+    'repair.sort.label': '排序',
+    'repair.sort.smart': '智能优先',
+    'repair.sort.due': '到期最近',
+    'repair.sort.urgency': '紧急程度',
+    'repair.sort.newest': '最新建立',
+    'repair.sort.status': '状态流程',
     'preview.loading': '预览载入中...',
     'preview.unsupportedTitle': '此格式无法在线预览',
     'preview.unsupportedDesc': '请下载文件后使用本机软件查看。',
@@ -230,6 +304,8 @@ const i18n = {
     'action.createAccount': '新增帳號',
     'action.createFile': '新增文件',
     'action.createRecord': '新增記錄',
+    'action.createRepair': '新增報修',
+    'action.followRepair': '跟進',
     'action.manageTags': '管理標籤',
     'action.edit': '編輯',
     'action.delete': '刪除',
@@ -286,10 +362,12 @@ const i18n = {
     'module.deviceTypes': '設備類型管理',
     'module.devices': '納管設備清單',
     'module.assetRegulations': '資產管理制度',
-    'module.maintenanceRegulations': '維護計畫清單',
+    'module.maintenanceRegulations': '住戶報修管理',
     'module.contractorRegulations': '協約廠商管理清單',
     'module.crmp': '危機處理及應變計畫',
     'module.ltmp': '長期修改刪除計畫',
+    'module.repairDesc': '登記社區住戶報修、派工跟進、期限控管與結案驗收。',
+    'module.repairList': '報修工單清單',
     'field.roleName': '角色名稱',
     'field.roleTemplate': '角色範本',
     'field.rolePermissions': '模組權限',
@@ -341,6 +419,27 @@ const i18n = {
     'field.createdAt': '建立時間',
     'field.updatedAt': '更新時間',
     'field.importFile': 'Excel 檔案',
+    'field.repairNo': '報修編號',
+    'field.requestDate': '報修日期',
+    'field.residentName': '姓名',
+    'field.contactPhone': '聯絡電話',
+    'field.address': '地址',
+    'field.availableTime': '可配合時段',
+    'field.faultLocation': '故障位置',
+    'field.occurredAt': '發生時間',
+    'field.urgency': '緊急程度',
+    'field.repairCategory': '維修分類',
+    'field.acceptedBy': '受理人',
+    'field.acceptedDate': '受理日期',
+    'field.assignee': '負責人',
+    'field.contractor': '協力廠商',
+    'field.scheduledAt': '預約處理時間',
+    'field.dueAt': '預計完成期限',
+    'field.completionTime': '完成時間',
+    'field.completionNotes': '處理結果',
+    'field.repairCost': '費用',
+    'field.verificationResult': '驗收結果',
+    'field.repairAttachment': '照片/附件',
     'role.template.admin': '系統管理員',
     'role.template.manager': '物業主管',
     'role.template.operator': '資產維運人員',
@@ -363,6 +462,7 @@ const i18n = {
     'hint.passwordEdit': '留空則不變',
     'hint.importCsv': '請使用 Excel 範本匯入。系統會依 ID 或唯一代碼更新既有資料，沒有匹配資料時新增。',
     'hint.importDocuments': '文件頁面的 Excel 只更新既有文件的標題、說明與標籤；新增附件請使用「新增文件」。',
+    'hint.importRepair': 'Excel 支援依 ID 或報修編號更新；沒有匹配資料時新增。附件或照片請用「新增報修」或「跟進」上傳。',
     'import.resultTitle': '匯入結果',
     'import.finished': '匯入完成：新增 {created} 筆，更新 {updated} 筆，略過 {skipped} 筆，錯誤 {errors} 筆。',
     'import.errorLine': '第 {row} 列：{message}',
@@ -374,6 +474,44 @@ const i18n = {
     'import.accountNeedPassword': '新增帳號時密碼必填',
     'import.accountNeedRole': '新增帳號時至少要有一個角色',
     'import.policyNeedPermission': '新增角色時權限字串必填',
+    'import.repairNeedContact': '新增報修時請填寫姓名或聯絡電話',
+    'repair.empty': '目前沒有報修工單',
+    'repair.metric.open': '處理中',
+    'repair.metric.urgent': '緊急/迫切',
+    'repair.metric.overdue': '逾期未結',
+    'repair.metric.doneMonth': '本月完成',
+    'repair.section.request': '報修資料',
+    'repair.section.dispatch': '受理與派工',
+    'repair.section.result': '處理與驗收',
+    'repair.overdue': '逾期',
+    'repair.status.new': '新報修',
+    'repair.status.accepted': '已受理',
+    'repair.status.assigned': '已派工',
+    'repair.status.scheduled': '已預約',
+    'repair.status.in_progress': '處理中',
+    'repair.status.waiting_parts': '待料/待廠商',
+    'repair.status.completed': '已完成',
+    'repair.status.verified': '已驗收',
+    'repair.status.closed': '已結案',
+    'repair.status.canceled': '已取消',
+    'repair.urgency.general': '一般（例行維修）',
+    'repair.urgency.urgent': '緊急（24小時內處理）',
+    'repair.urgency.immediate': '迫切（立即處理）',
+    'repair.category.plumbing': '給排水',
+    'repair.category.electrical': '電氣',
+    'repair.category.elevator': '電梯',
+    'repair.category.fire': '消防',
+    'repair.category.aircon': '空調/通風',
+    'repair.category.security': '門禁/安防',
+    'repair.category.public_area': '公共區域',
+    'repair.category.unit': '住戶室內',
+    'repair.category.other': '其他',
+    'repair.sort.label': '排序',
+    'repair.sort.smart': '智能優先',
+    'repair.sort.due': '到期最近',
+    'repair.sort.urgency': '緊急程度',
+    'repair.sort.newest': '最新建立',
+    'repair.sort.status': '狀態流程',
     'preview.loading': '預覽載入中...',
     'preview.unsupportedTitle': '此格式無法線上預覽',
     'preview.unsupportedDesc': '請下載文件後使用本機軟體查看。',
@@ -408,6 +546,8 @@ const i18n = {
     'action.createAccount': 'New Account',
     'action.createFile': 'New File',
     'action.createRecord': 'New Record',
+    'action.createRepair': 'New Request',
+    'action.followRepair': 'Follow Up',
     'action.manageTags': 'Manage Tags',
     'action.edit': 'Edit',
     'action.delete': 'Delete',
@@ -464,10 +604,12 @@ const i18n = {
     'module.deviceTypes': 'Device Types',
     'module.devices': 'Managed Devices',
     'module.assetRegulations': 'Asset Regulations',
-    'module.maintenanceRegulations': 'Maintenance Plans',
+    'module.maintenanceRegulations': 'Repair Requests',
     'module.contractorRegulations': 'Contractor Regulations',
     'module.crmp': 'Crisis and Risk Plans',
     'module.ltmp': 'Long-Term Maintenance Plans',
+    'module.repairDesc': 'Log resident repair requests, dispatch work, track deadlines, and close after verification.',
+    'module.repairList': 'Repair Work Orders',
     'field.roleName': 'Role Name',
     'field.roleTemplate': 'Role Template',
     'field.rolePermissions': 'Module Permissions',
@@ -519,6 +661,27 @@ const i18n = {
     'field.createdAt': 'Created At',
     'field.updatedAt': 'Updated At',
     'field.importFile': 'Excel File',
+    'field.repairNo': 'Request No.',
+    'field.requestDate': 'Request Date',
+    'field.residentName': 'Name',
+    'field.contactPhone': 'Contact Phone',
+    'field.address': 'Address',
+    'field.availableTime': 'Available Time',
+    'field.faultLocation': 'Fault Location',
+    'field.occurredAt': 'Occurred At',
+    'field.urgency': 'Urgency',
+    'field.repairCategory': 'Repair Category',
+    'field.acceptedBy': 'Accepted By',
+    'field.acceptedDate': 'Accepted Date',
+    'field.assignee': 'Assignee',
+    'field.contractor': 'Contractor',
+    'field.scheduledAt': 'Scheduled Time',
+    'field.dueAt': 'Target Due',
+    'field.completionTime': 'Completion Time',
+    'field.completionNotes': 'Completion Notes',
+    'field.repairCost': 'Cost',
+    'field.verificationResult': 'Verification Result',
+    'field.repairAttachment': 'Photo / Attachment',
     'role.template.admin': 'System Administrator',
     'role.template.manager': 'Property Manager',
     'role.template.operator': 'Asset Maintenance Staff',
@@ -541,6 +704,7 @@ const i18n = {
     'hint.passwordEdit': 'Leave blank to keep unchanged',
     'hint.importCsv': 'Use the Excel template for import. Existing data is updated by ID or unique code; unmatched rows are created.',
     'hint.importDocuments': 'Document Excel import only updates titles, descriptions, and tags for existing files. Use New File to upload attachments.',
+    'hint.importRepair': 'Excel import updates by ID or request number. Unmatched rows are created. Upload photos or attachments through New Request or Follow Up.',
     'import.resultTitle': 'Import Result',
     'import.finished': 'Import complete: {created} created, {updated} updated, {skipped} skipped, {errors} errors.',
     'import.errorLine': 'Row {row}: {message}',
@@ -552,6 +716,44 @@ const i18n = {
     'import.accountNeedPassword': 'Password is required for new accounts',
     'import.accountNeedRole': 'Select at least one role for new accounts',
     'import.policyNeedPermission': 'Permission strings are required for new roles',
+    'import.repairNeedContact': 'Enter a name or contact phone for new repair requests',
+    'repair.empty': 'No repair requests yet',
+    'repair.metric.open': 'Open',
+    'repair.metric.urgent': 'Urgent',
+    'repair.metric.overdue': 'Overdue',
+    'repair.metric.doneMonth': 'Completed This Month',
+    'repair.section.request': 'Request Details',
+    'repair.section.dispatch': 'Intake and Dispatch',
+    'repair.section.result': 'Resolution and Verification',
+    'repair.overdue': 'Overdue',
+    'repair.status.new': 'New',
+    'repair.status.accepted': 'Accepted',
+    'repair.status.assigned': 'Assigned',
+    'repair.status.scheduled': 'Scheduled',
+    'repair.status.in_progress': 'In Progress',
+    'repair.status.waiting_parts': 'Waiting for Parts/Vendor',
+    'repair.status.completed': 'Completed',
+    'repair.status.verified': 'Verified',
+    'repair.status.closed': 'Closed',
+    'repair.status.canceled': 'Canceled',
+    'repair.urgency.general': 'Normal',
+    'repair.urgency.urgent': 'Urgent (within 24 hours)',
+    'repair.urgency.immediate': 'Immediate',
+    'repair.category.plumbing': 'Plumbing',
+    'repair.category.electrical': 'Electrical',
+    'repair.category.elevator': 'Elevator',
+    'repair.category.fire': 'Fire Safety',
+    'repair.category.aircon': 'HVAC',
+    'repair.category.security': 'Access / Security',
+    'repair.category.public_area': 'Public Area',
+    'repair.category.unit': 'Resident Unit',
+    'repair.category.other': 'Other',
+    'repair.sort.label': 'Sort',
+    'repair.sort.smart': 'Smart Priority',
+    'repair.sort.due': 'Due Soon',
+    'repair.sort.urgency': 'Urgency',
+    'repair.sort.newest': 'Newest',
+    'repair.sort.status': 'Status Flow',
     'preview.loading': 'Loading preview...',
     'preview.unsupportedTitle': 'This format cannot be previewed online',
     'preview.unsupportedDesc': 'Download the file and open it with a local application.',
@@ -711,6 +913,8 @@ const GROUP_KEYS = {
   maintenance: 'nav.maintenance',
 };
 
+const GROUP_ORDER = Object.keys(GROUP_KEYS);
+
 const cgiModules = {
   policies: {
     titleKey: 'module.policies',
@@ -847,12 +1051,6 @@ const documentModules = {
     listKey: 'regulations_list',
     group: 'asset',
   },
-  maintenanceRegulations: {
-    titleKey: 'module.maintenanceRegulations',
-    service: 'MaintenanceRegulationManageService',
-    listKey: 'regulations_list',
-    group: 'maintenance',
-  },
   contractorRegulations: {
     titleKey: 'module.contractorRegulations',
     service: 'ContractorRegulationManageService',
@@ -872,6 +1070,97 @@ const documentModules = {
     group: 'maintenance',
   },
 };
+
+const REPAIR_PAGE_KEY = 'maintenanceRegulations';
+const REPAIR_RECORD_KEY = 'maintenance_requests';
+const REPAIR_SORT_STORAGE_KEY = 'pm_repair_sort_mode';
+
+const repairModule = {
+  titleKey: 'module.maintenanceRegulations',
+  group: 'maintenance',
+  recordKey: REPAIR_RECORD_KEY,
+};
+
+const repairStatusOptions = [
+  { value: 'new', labelKey: 'repair.status.new' },
+  { value: 'accepted', labelKey: 'repair.status.accepted' },
+  { value: 'assigned', labelKey: 'repair.status.assigned' },
+  { value: 'scheduled', labelKey: 'repair.status.scheduled' },
+  { value: 'in_progress', labelKey: 'repair.status.in_progress' },
+  { value: 'waiting_parts', labelKey: 'repair.status.waiting_parts' },
+  { value: 'completed', labelKey: 'repair.status.completed' },
+  { value: 'verified', labelKey: 'repair.status.verified' },
+  { value: 'closed', labelKey: 'repair.status.closed' },
+  { value: 'canceled', labelKey: 'repair.status.canceled' },
+];
+
+const repairUrgencyOptions = [
+  { value: 'general', labelKey: 'repair.urgency.general' },
+  { value: 'urgent', labelKey: 'repair.urgency.urgent' },
+  { value: 'immediate', labelKey: 'repair.urgency.immediate' },
+];
+
+const repairCategoryOptions = [
+  { value: 'plumbing', labelKey: 'repair.category.plumbing' },
+  { value: 'electrical', labelKey: 'repair.category.electrical' },
+  { value: 'elevator', labelKey: 'repair.category.elevator' },
+  { value: 'fire', labelKey: 'repair.category.fire' },
+  { value: 'aircon', labelKey: 'repair.category.aircon' },
+  { value: 'security', labelKey: 'repair.category.security' },
+  { value: 'public_area', labelKey: 'repair.category.public_area' },
+  { value: 'unit', labelKey: 'repair.category.unit' },
+  { value: 'other', labelKey: 'repair.category.other' },
+];
+
+const repairSortOptions = [
+  { value: 'smart', labelKey: 'repair.sort.smart' },
+  { value: 'due', labelKey: 'repair.sort.due' },
+  { value: 'urgency', labelKey: 'repair.sort.urgency' },
+  { value: 'newest', labelKey: 'repair.sort.newest' },
+  { value: 'status', labelKey: 'repair.sort.status' },
+];
+
+const repairFieldSections = [
+  {
+    titleKey: 'repair.section.request',
+    fields: [
+      { name: 'request_no', labelKey: 'field.repairNo', readonly: true },
+      { name: 'request_date', labelKey: 'field.requestDate', type: 'date' },
+      { name: 'resident_name', labelKey: 'field.residentName' },
+      { name: 'contact_phone', labelKey: 'field.contactPhone' },
+      { name: 'address', labelKey: 'field.address', span: 2 },
+      { name: 'available_time', labelKey: 'field.availableTime' },
+      { name: 'fault_location', labelKey: 'field.faultLocation' },
+      { name: 'occurred_at', labelKey: 'field.occurredAt', type: 'datetime-local' },
+      { name: 'urgency', labelKey: 'field.urgency', type: 'select', options: () => repairUrgencyOptions },
+      { name: 'description', labelKey: 'common.description', type: 'textarea', span: 2 },
+    ],
+  },
+  {
+    titleKey: 'repair.section.dispatch',
+    fields: [
+      { name: 'status', labelKey: 'field.status', type: 'select', options: () => repairStatusOptions },
+      { name: 'category', labelKey: 'field.repairCategory', type: 'select', options: () => repairCategoryOptions },
+      { name: 'accepted_by', labelKey: 'field.acceptedBy' },
+      { name: 'accepted_date', labelKey: 'field.acceptedDate', type: 'date' },
+      { name: 'assignee', labelKey: 'field.assignee' },
+      { name: 'contractor', labelKey: 'field.contractor' },
+      { name: 'scheduled_at', labelKey: 'field.scheduledAt', type: 'datetime-local' },
+      { name: 'due_at', labelKey: 'field.dueAt', type: 'datetime-local' },
+    ],
+  },
+  {
+    titleKey: 'repair.section.result',
+    fields: [
+      { name: 'completion_time', labelKey: 'field.completionTime', type: 'datetime-local' },
+      { name: 'repair_cost', labelKey: 'field.repairCost', type: 'number' },
+      { name: 'completion_notes', labelKey: 'field.completionNotes', type: 'textarea', span: 2 },
+      { name: 'verification_result', labelKey: 'field.verificationResult', type: 'textarea', span: 2 },
+    ],
+  },
+];
+
+const repairFields = repairFieldSections.flatMap((section) => section.fields);
 
 const permissionGroups = [
   {
@@ -1089,6 +1378,274 @@ function pathFileName(path) {
   return String(path || '').split('/').pop() || '';
 }
 
+function isRepairModule(key) {
+  return key === REPAIR_PAGE_KEY;
+}
+
+function repairSortMode() {
+  const saved = localStorage.getItem(REPAIR_SORT_STORAGE_KEY);
+  return repairSortOptions.some((option) => option.value === saved) ? saved : 'smart';
+}
+
+function repairData(row) {
+  return row?.data || {};
+}
+
+function localDateInput(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function localDateTimeInput(date = new Date()) {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${localDateInput(date)}T${hours}:${minutes}`;
+}
+
+function compactDateForNo(value) {
+  const text = String(value || '').slice(0, 10).replaceAll('-', '');
+  return /^\d{8}$/.test(text) ? text : localDateInput().replaceAll('-', '');
+}
+
+function generatedRepairNo(id, requestDate) {
+  return `MR-${compactDateForNo(requestDate)}-${String(id || '').padStart(4, '0')}`;
+}
+
+function repairRequestNo(row) {
+  return repairData(row).request_no || generatedRepairNo(row?.id, repairData(row).request_date || row?.created_at);
+}
+
+function repairOptionLabel(options, value) {
+  const match = options.find((option) => String(option.value) === String(value));
+  return match ? t(match.labelKey) : displayValue(value);
+}
+
+function repairStatusLabel(value) {
+  return repairOptionLabel(repairStatusOptions, value || 'new');
+}
+
+function repairUrgencyLabel(value) {
+  return repairOptionLabel(repairUrgencyOptions, value || 'general');
+}
+
+function repairCategoryLabel(value) {
+  return repairOptionLabel(repairCategoryOptions, value || 'other');
+}
+
+function closedRepairStatuses() {
+  return new Set(['completed', 'verified', 'closed', 'canceled']);
+}
+
+function isRepairClosed(row) {
+  return closedRepairStatuses().has(repairData(row).status || 'new');
+}
+
+function parseRepairDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function isRepairOverdue(row) {
+  if (isRepairClosed(row)) return false;
+  const dueDate = parseRepairDate(repairData(row).due_at);
+  return Boolean(dueDate && dueDate.getTime() < Date.now());
+}
+
+function repairTimeValue(value, fallback = Number.POSITIVE_INFINITY) {
+  const date = parseRepairDate(value);
+  return date ? date.getTime() : fallback;
+}
+
+function repairNewestTime(row) {
+  return repairTimeValue(row?.updated_at || row?.created_at, 0);
+}
+
+function repairCreatedTime(row) {
+  return repairTimeValue(row?.created_at, 0);
+}
+
+function displayRepairDateTime(value) {
+  const date = parseRepairDate(value);
+  return date ? date.toLocaleString() : displayValue(value);
+}
+
+function repairStatusClass(value) {
+  if (['completed', 'verified', 'closed'].includes(value)) return 'done';
+  if (value === 'canceled') return 'muted';
+  if (value === 'waiting_parts') return 'waiting';
+  if (['assigned', 'scheduled', 'in_progress'].includes(value)) return 'active';
+  return 'new';
+}
+
+function repairUrgencyClass(value) {
+  if (value === 'immediate') return 'critical';
+  if (value === 'urgent') return 'urgent';
+  return 'normal';
+}
+
+function repairUrgencyRank(row) {
+  const ranks = { immediate: 0, urgent: 1, general: 2 };
+  return ranks[repairData(row).urgency || 'general'] ?? 3;
+}
+
+function repairStatusRank(row) {
+  const ranks = {
+    new: 0,
+    accepted: 1,
+    assigned: 2,
+    scheduled: 3,
+    in_progress: 4,
+    waiting_parts: 5,
+    completed: 6,
+    verified: 7,
+    closed: 8,
+    canceled: 9,
+  };
+  return ranks[repairData(row).status || 'new'] ?? 10;
+}
+
+function compareValues(...pairs) {
+  for (const [left, right] of pairs) {
+    if (left < right) return -1;
+    if (left > right) return 1;
+  }
+  return 0;
+}
+
+function repairPriorityScore(row) {
+  const closed = isRepairClosed(row);
+  if (closed) {
+    return [1, 0, 0, 0, 0, -repairNewestTime(row), -(Number(row?.id) || 0)];
+  }
+  return [
+    0,
+    isRepairOverdue(row) ? 0 : 1,
+    repairUrgencyRank(row),
+    repairStatusRank(row),
+    repairTimeValue(repairData(row).due_at),
+    -repairCreatedTime(row),
+    -(Number(row?.id) || 0),
+  ];
+}
+
+function compareScore(leftScore, rightScore) {
+  for (let index = 0; index < Math.max(leftScore.length, rightScore.length); index += 1) {
+    const left = leftScore[index] ?? 0;
+    const right = rightScore[index] ?? 0;
+    if (left < right) return -1;
+    if (left > right) return 1;
+  }
+  return 0;
+}
+
+function compareRepairRows(left, right, mode = repairSortMode()) {
+  const leftClosed = isRepairClosed(left) ? 1 : 0;
+  const rightClosed = isRepairClosed(right) ? 1 : 0;
+  const leftDue = repairTimeValue(repairData(left).due_at);
+  const rightDue = repairTimeValue(repairData(right).due_at);
+  const leftOverdue = isRepairOverdue(left) ? 0 : 1;
+  const rightOverdue = isRepairOverdue(right) ? 0 : 1;
+
+  if (mode === 'due') {
+    return compareValues(
+      [leftClosed, rightClosed],
+      [leftDue, rightDue],
+      [repairUrgencyRank(left), repairUrgencyRank(right)],
+      [-repairCreatedTime(left), -repairCreatedTime(right)],
+      [-(Number(left?.id) || 0), -(Number(right?.id) || 0)],
+    );
+  }
+  if (mode === 'urgency') {
+    return compareValues(
+      [leftClosed, rightClosed],
+      [repairUrgencyRank(left), repairUrgencyRank(right)],
+      [leftOverdue, rightOverdue],
+      [leftDue, rightDue],
+      [-repairCreatedTime(left), -repairCreatedTime(right)],
+      [-(Number(left?.id) || 0), -(Number(right?.id) || 0)],
+    );
+  }
+  if (mode === 'newest') {
+    return compareValues(
+      [-repairCreatedTime(left), -repairCreatedTime(right)],
+      [-(Number(left?.id) || 0), -(Number(right?.id) || 0)],
+    );
+  }
+  if (mode === 'status') {
+    return compareValues(
+      [repairStatusRank(left), repairStatusRank(right)],
+      [repairUrgencyRank(left), repairUrgencyRank(right)],
+      [leftDue, rightDue],
+      [-repairCreatedTime(left), -repairCreatedTime(right)],
+      [-(Number(left?.id) || 0), -(Number(right?.id) || 0)],
+    );
+  }
+  return compareScore(repairPriorityScore(left), repairPriorityScore(right));
+}
+
+function sortRepairRows(rows, mode = repairSortMode()) {
+  return [...rows].sort((left, right) => compareRepairRows(left, right, mode));
+}
+
+function repairMetrics(rows) {
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return {
+    open: rows.filter((row) => !isRepairClosed(row)).length,
+    urgent: rows.filter((row) => ['urgent', 'immediate'].includes(repairData(row).urgency)).length,
+    overdue: rows.filter(isRepairOverdue).length,
+    doneMonth: rows.filter((row) => {
+      if (!['completed', 'verified', 'closed'].includes(repairData(row).status)) return false;
+      return String(repairData(row).completion_time || row.updated_at || '').startsWith(thisMonth);
+    }).length,
+  };
+}
+
+function defaultRepairDue(urgency) {
+  const due = new Date();
+  if (urgency === 'immediate') due.setHours(due.getHours() + 4);
+  else if (urgency === 'urgent') due.setDate(due.getDate() + 1);
+  else due.setDate(due.getDate() + 7);
+  return localDateTimeInput(due);
+}
+
+function normalizeRepairValues(values, isNew = false) {
+  const normalized = { ...values };
+  if (!normalized.request_date) normalized.request_date = localDateInput();
+  if (!normalized.status) normalized.status = 'new';
+  if (!normalized.urgency) normalized.urgency = 'general';
+  if (!normalized.category) normalized.category = 'other';
+  if (isNew && !normalized.due_at) normalized.due_at = defaultRepairDue(normalized.urgency);
+  return normalized;
+}
+
+function repairPermission(action) {
+  const map = {
+    create: 'MaintenanceRegulationManage:AddRegulation',
+    update: 'MaintenanceRegulationManage:UpdateRegulation',
+    delete: 'MaintenanceRegulationManage:RemoveRegulation',
+    download: 'MaintenanceRegulationManage:DownloadRegulation',
+  };
+  return map[action];
+}
+
+function canUseRepairAction(action) {
+  return hasPermission(repairPermission(action));
+}
+
+function displayRepairField(field, row) {
+  const data = repairData(row);
+  if (field.name === 'request_no') return repairRequestNo(row);
+  if (field.name === 'status') return repairStatusLabel(data.status);
+  if (field.name === 'urgency') return repairUrgencyLabel(data.urgency);
+  if (field.name === 'category') return repairCategoryLabel(data.category);
+  if (['occurred_at', 'scheduled_at', 'due_at', 'completion_time'].includes(field.name)) return displayRepairDateTime(data[field.name]);
+  return displayValue(data[field.name]);
+}
+
 const TEXT_PREVIEW_LIMIT = 180000;
 
 function releasePreview() {
@@ -1170,7 +1727,12 @@ function simpleColumn(key, labelKey, overrides = {}) {
 
 function optionsForField(field) {
   if (field.staticOptions) return field.staticOptions.map((option) => ({ value: option, label: trRaw(option) }));
-  if (field.options) return field.options();
+  if (field.options) {
+    return field.options().map((option) => ({
+      ...option,
+      label: option.labelKey ? t(option.labelKey) : option.label,
+    }));
+  }
   return [];
 }
 
@@ -1226,6 +1788,16 @@ function getModuleExportColumns(key) {
       value: (row) => exportCellValue(key, column, row),
     }));
   }
+  if (isRepairModule(key)) {
+    return [
+      simpleColumn('id', 'common.id'),
+      ...repairFields.map((field) => ({ ...fieldLabelColumn(field), value: (row) => displayRepairField(field, row) })),
+      simpleColumn('file_name', 'field.fileName', { value: (row) => pathFileName(row.file_path) }),
+      simpleColumn('user', 'field.user'),
+      simpleColumn('created_at', 'field.createdAt'),
+      simpleColumn('updated_at', 'field.updatedAt'),
+    ];
+  }
   if (documentModules[key]) {
     return [
       simpleColumn('id', 'common.id'),
@@ -1271,6 +1843,9 @@ function getModuleImportSchema(key) {
     if (key === 'devices') columns.push(simpleColumn('device_code', 'field.deviceCode'));
     columns.push(...fields.map((field) => fieldLabelColumn(field)));
     return { helpKey: 'hint.importCsv', columns };
+  }
+  if (isRepairModule(key)) {
+    return { helpKey: 'hint.importRepair', columns: [simpleColumn('id', 'common.id'), ...repairFields.map((field) => fieldLabelColumn(field))] };
   }
   if (documentModules[key]) {
     return {
@@ -1376,6 +1951,10 @@ function searchableRowText(key, row) {
   if (documentModules[key]) {
     values.push(tagNameForDocument(key, row.tag), dateFromSeconds(row.upload_time), pathFileName(row.file_path));
   }
+  if (isRepairModule(key)) {
+    repairFields.forEach((field) => values.push(displayRepairField(field, row)));
+    values.push(pathFileName(row.file_path), isRepairOverdue(row) ? t('repair.overdue') : '');
+  }
   if (state.recordSchemas[key]) {
     values.push(pathFileName(row.file_path));
   }
@@ -1389,7 +1968,8 @@ function filterRows(key, rows) {
 }
 
 function filteredRowsForModule(key) {
-  return filterRows(key, state.data[key] || []);
+  const rows = filterRows(key, state.data[key] || []);
+  return isRepairModule(key) ? sortRepairRows(rows, repairSortMode()) : rows;
 }
 
 function getModuleExportRows(key) {
@@ -1419,9 +1999,9 @@ function canImportModule(key) {
     devices: ['DeviceManage:AddDevice', 'DeviceManage:UpdateDevice'],
   };
   if (permissionPairs[key]) return permissionPairs[key].some(hasPermission);
+  if (isRepairModule(key)) return canUseRepairAction('create') || canUseRepairAction('update');
   const documentUpdatePermissions = {
     assetRegulations: ['AssetRegulationManage:UpdateAssetRegulation'],
-    maintenanceRegulations: ['MaintenanceRegulationManage:UpdateRegulation'],
     contractorRegulations: ['ContractorRegulationManage:UpdateRegulation'],
     crmp: ['CRMPManage:UpdatePlan'],
     ltmp: ['LTMPManage:UpdatePlan'],
@@ -1440,6 +2020,14 @@ function renderListToolbar(key, filteredCount, totalCount) {
         <input data-list-search="${escapeHtml(key)}" value="${escapeHtml(query)}" placeholder="${escapeHtml(t('common.searchPlaceholder'))}" />
       </label>
       <span class="result-count">${escapeHtml(formatText('common.filteredCount', { filtered: filteredCount, total: totalCount }))}</span>
+      ${isRepairModule(key) ? `
+        <label class="sort-control">
+          <span>${escapeHtml(t('repair.sort.label'))}</span>
+          <select data-repair-sort="${escapeHtml(key)}">
+            ${repairSortOptions.map((option) => `<option value="${escapeHtml(option.value)}" ${repairSortMode() === option.value ? 'selected' : ''}>${escapeHtml(t(option.labelKey))}</option>`).join('')}
+          </select>
+        </label>
+      ` : ''}
       <div class="actions">
         <button class="btn" type="button" data-list-clear="${escapeHtml(key)}">${escapeHtml(t('action.clearSearch'))}</button>
         <button class="btn" type="button" data-list-template="${escapeHtml(key)}">${escapeHtml(t('action.downloadTemplate'))}</button>
@@ -1465,6 +2053,10 @@ function bindListToolbar(key) {
   });
   document.querySelector(`[data-list-clear="${key}"]`)?.addEventListener('click', () => {
     state.filters[key] = '';
+    render();
+  });
+  document.querySelector(`[data-repair-sort="${key}"]`)?.addEventListener('change', (event) => {
+    localStorage.setItem(REPAIR_SORT_STORAGE_KEY, event.currentTarget.value);
     render();
   });
   document.querySelector(`[data-list-template="${key}"]`)?.addEventListener('click', async () => {
@@ -1546,6 +2138,8 @@ async function reloadActiveModule() {
   if (cgiModules[state.active]) {
     await ensureDeps(cgiModules[state.active]);
     await loadCgiModule(state.active);
+  } else if (isRepairModule(state.active)) {
+    await loadRepairModule();
   } else if (documentModules[state.active]) {
     await loadDocumentModule(state.active);
   } else if (state.recordSchemas[state.active]) {
@@ -1678,6 +2272,40 @@ async function importDocumentRow(key, row) {
   return 'updated';
 }
 
+async function ensureRepairRequestNo(record) {
+  const data = record.data || {};
+  if (data.request_no) return record;
+  const updatedData = { ...data, request_no: generatedRepairNo(record.id, data.request_date || record.created_at) };
+  return requestJson(`/api/module-records/${REPAIR_RECORD_KEY}/${record.id}`, { method: 'PUT', json: updatedData });
+}
+
+async function importRepairRow(row) {
+  const schema = getModuleImportSchema(REPAIR_PAGE_KEY);
+  const idCell = readImportValue(row, schema, 'id');
+  const requestNoCell = readImportValue(row, schema, 'request_no');
+  const id = Number(idCell.value);
+  const requestNo = String(requestNoCell.value || '').trim();
+  const { values, present } = buildFieldImportValues(row, repairFields, schema);
+  const rows = state.data[REPAIR_PAGE_KEY] || [];
+  const existing = id
+    ? rows.find((item) => Number(item.id) === id)
+    : rows.find((item) => compactText(repairRequestNo(item)) === compactText(requestNo));
+
+  if (existing) {
+    const data = { ...(existing.data || {}) };
+    Object.keys(present).forEach((field) => {
+      data[field] = values[field];
+    });
+    await requestJson(`/api/module-records/${REPAIR_RECORD_KEY}/${existing.id}`, { method: 'PUT', json: normalizeRepairValues(data, false) });
+    return 'updated';
+  }
+
+  if (!values.resident_name && !values.contact_phone) throw new Error(t('import.repairNeedContact'));
+  const created = await requestJson(`/api/module-records/${REPAIR_RECORD_KEY}`, { method: 'POST', json: normalizeRepairValues(values, true) });
+  await ensureRepairRequestNo(created);
+  return 'created';
+}
+
 async function importRecordRow(key, row) {
   const schema = getModuleImportSchema(key);
   const recordSchema = state.recordSchemas[key];
@@ -1701,6 +2329,7 @@ async function importRow(key, row) {
   if (key === 'policies') return importPolicyRow(row);
   if (key === 'accounts') return importAccountRow(row);
   if (cgiModules[key]) return importGenericCgiRow(key, row);
+  if (isRepairModule(key)) return importRepairRow(row);
   if (documentModules[key]) return importDocumentRow(key, row);
   if (state.recordSchemas[key]) return importRecordRow(key, row);
   return 'skipped';
@@ -1793,6 +2422,11 @@ async function loadRecordModule(key) {
   state.data[key] = data.records || [];
 }
 
+async function loadRepairModule() {
+  const data = await requestJson(`/api/module-records/${REPAIR_RECORD_KEY}`);
+  state.data[REPAIR_PAGE_KEY] = data.records || [];
+}
+
 async function openModule(key) {
   releasePreview();
   state.active = key;
@@ -1807,6 +2441,8 @@ async function openModule(key) {
   if (cgiModules[key]) {
     await ensureDeps(cgiModules[key]);
     await loadCgiModule(key);
+  } else if (isRepairModule(key)) {
+    await loadRepairModule();
   } else if (documentModules[key]) {
     await loadDocumentModule(key);
   } else if (state.recordSchemas[key]) {
@@ -1832,24 +2468,53 @@ function closeDrawer() {
 function moduleTitle(key) {
   if (key === 'dashboard') return t('dashboard.title');
   if (cgiModules[key]) return t(cgiModules[key].titleKey);
+  if (isRepairModule(key)) return t(repairModule.titleKey);
   if (documentModules[key]) return t(documentModules[key].titleKey);
   return trRaw(state.recordSchemas[key]?.title || '');
 }
 
+function recordGroupKey(groupName) {
+  if (groupName === '资产管理') return 'asset';
+  if (groupName === '绩效管理') return 'performance';
+  if (groupName === '组织管理') return 'organization';
+  return 'maintenance';
+}
+
+function moduleGroupKey(key) {
+  if (cgiModules[key]) return cgiModules[key].group;
+  if (isRepairModule(key)) return repairModule.group;
+  if (documentModules[key]) return documentModules[key].group;
+  if (state.recordSchemas[key]) return recordGroupKey(state.recordSchemas[key].group);
+  return '';
+}
+
+function saveNavCollapsed() {
+  localStorage.setItem('pm_nav_collapsed', JSON.stringify(state.navCollapsed));
+}
+
+function isNavGroupCollapsed(group) {
+  if (moduleGroupKey(state.active) === group) return false;
+  return state.navCollapsed[group] !== false;
+}
+
+function toggleNavGroup(group) {
+  if (moduleGroupKey(state.active) === group) {
+    state.navCollapsed[group] = false;
+  } else {
+    state.navCollapsed[group] = !isNavGroupCollapsed(group);
+  }
+  saveNavCollapsed();
+  render();
+}
+
 function navGroups() {
-  const groups = {
-    access: [],
-    asset: [],
-    performance: [],
-    organization: [],
-    maintenance: [],
-  };
+  const groups = Object.fromEntries(GROUP_ORDER.map((group) => [group, []]));
   Object.entries(cgiModules).forEach(([key, module]) => groups[module.group].push([key, t(module.titleKey)]));
+  groups[repairModule.group].push([REPAIR_PAGE_KEY, t(repairModule.titleKey)]);
   Object.entries(documentModules).forEach(([key, module]) => groups[module.group].push([key, t(module.titleKey)]));
   Object.entries(state.recordSchemas).forEach(([key, module]) => {
-    const groupKey = Object.entries(rawTranslations['zh-CN'] || {}).find((entry) => entry[0] === module.group);
-    const resolvedGroup = module.group === '资产管理' ? 'asset' : module.group === '绩效管理' ? 'performance' : module.group === '组织管理' ? 'organization' : 'maintenance';
-    if (groupKey || groups[resolvedGroup]) groups[resolvedGroup].push([key, trRaw(module.title)]);
+    if (module.hidden) return;
+    groups[recordGroupKey(module.group)].push([key, trRaw(module.title)]);
   });
   return groups;
 }
@@ -1918,10 +2583,14 @@ function renderShell(content) {
   const nav = Object.entries(groups)
     .map(([group, items]) => {
       if (!items.length) return '';
+      const collapsed = isNavGroupCollapsed(group);
       return `
-        <div class="nav-group">
-          <div class="nav-group-title">${escapeHtml(t(GROUP_KEYS[group]))}</div>
-          ${items.map(([key, label]) => `<button class="nav-button ${state.active === key ? 'active' : ''}" data-nav="${key}">${escapeHtml(label)}</button>`).join('')}
+        <div class="nav-group ${collapsed ? 'collapsed' : ''}">
+          <button class="nav-group-title" type="button" data-nav-group="${group}" aria-expanded="${collapsed ? 'false' : 'true'}">
+            <span>${escapeHtml(t(GROUP_KEYS[group]))}</span>
+            <span class="nav-group-arrow" aria-hidden="true">${collapsed ? '>' : 'v'}</span>
+          </button>
+          ${collapsed ? '' : `<div class="nav-group-items">${items.map(([key, label]) => `<button class="nav-button ${state.active === key ? 'active' : ''}" data-nav="${key}">${escapeHtml(label)}</button>`).join('')}</div>`}
         </div>
       `;
     })
@@ -1956,6 +2625,9 @@ function renderShell(content) {
     ${renderPreviewModal()}
   `;
   bindLanguageSelect();
+  document.querySelectorAll('[data-nav-group]').forEach((button) => {
+    button.addEventListener('click', () => toggleNavGroup(button.dataset.navGroup));
+  });
   document.querySelectorAll('[data-nav]').forEach((button) => {
     button.addEventListener('click', async () => {
       try {
@@ -2454,6 +3126,268 @@ async function deleteCgiRow(key, id) {
   await cgi(cgiModules[key].service, { action: 'remove', id });
 }
 
+function renderRepairMetrics(rows) {
+  const metrics = repairMetrics(rows);
+  return `
+    <div class="repair-metrics">
+      <div class="metric repair-metric-card"><span>${escapeHtml(t('repair.metric.open'))}</span><strong>${metrics.open}</strong></div>
+      <div class="metric repair-metric-card"><span>${escapeHtml(t('repair.metric.urgent'))}</span><strong>${metrics.urgent}</strong></div>
+      <div class="metric repair-metric-card ${metrics.overdue ? 'attention' : ''}"><span>${escapeHtml(t('repair.metric.overdue'))}</span><strong>${metrics.overdue}</strong></div>
+      <div class="metric repair-metric-card"><span>${escapeHtml(t('repair.metric.doneMonth'))}</span><strong>${metrics.doneMonth}</strong></div>
+    </div>
+  `;
+}
+
+function renderStatusBadge(value) {
+  const status = value || 'new';
+  return `<span class="status-badge ${repairStatusClass(status)}">${escapeHtml(repairStatusLabel(status))}</span>`;
+}
+
+function renderUrgencyBadge(value) {
+  const urgency = value || 'general';
+  return `<span class="urgency-badge ${repairUrgencyClass(urgency)}">${escapeHtml(repairUrgencyLabel(urgency))}</span>`;
+}
+
+function renderRepairModule() {
+  const rows = state.data[REPAIR_PAGE_KEY] || [];
+  const filteredRows = filteredRowsForModule(REPAIR_PAGE_KEY);
+  renderShell(`
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(t(repairModule.titleKey))}</h2>
+        <p>${escapeHtml(t('module.repairDesc'))}</p>
+      </div>
+      <button class="btn primary" id="new-row" ${canUseRepairAction('create') ? '' : 'disabled'}>${escapeHtml(t('action.createRepair'))}</button>
+    </div>
+    ${renderRepairMetrics(rows)}
+    <section class="panel">
+      <div class="panel-title">${escapeHtml(t('module.repairList'))}</div>
+      ${renderListToolbar(REPAIR_PAGE_KEY, filteredRows.length, rows.length)}
+      ${renderRepairTable(filteredRows, rows.length ? 'common.noResults' : 'repair.empty')}
+    </section>
+    ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(REPAIR_PAGE_KEY) : renderRepairForm())}
+  `);
+  bindRepairModule();
+}
+
+function renderRepairTable(rows, emptyKey = 'repair.empty') {
+  if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
+  return `
+    <div class="table-wrap repair-table">
+      <table>
+        <thead>
+          <tr>
+            <th>${escapeHtml(t('field.repairNo'))}</th>
+            <th>${escapeHtml(t('field.status'))}</th>
+            <th>${escapeHtml(t('field.urgency'))}</th>
+            <th>${escapeHtml(t('field.residentName'))}</th>
+            <th>${escapeHtml(t('field.contactPhone'))}</th>
+            <th>${escapeHtml(t('field.address'))}</th>
+            <th>${escapeHtml(t('field.faultLocation'))}</th>
+            <th>${escapeHtml(t('field.repairCategory'))}</th>
+            <th>${escapeHtml(t('field.requestDate'))}</th>
+            <th>${escapeHtml(t('field.dueAt'))}</th>
+            <th>${escapeHtml(t('field.assignee'))}</th>
+            <th>${escapeHtml(t('common.file'))}</th>
+            <th>${escapeHtml(t('common.actions'))}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => {
+            const data = repairData(row);
+            const overdue = isRepairOverdue(row);
+            return `
+              <tr class="${overdue ? 'repair-row-overdue' : ''}">
+                <td><strong class="repair-no">${escapeHtml(repairRequestNo(row))}</strong></td>
+                <td>${renderStatusBadge(data.status)}</td>
+                <td>${renderUrgencyBadge(data.urgency)}</td>
+                <td>${escapeHtml(data.resident_name || '')}</td>
+                <td>${escapeHtml(data.contact_phone || '')}</td>
+                <td>${escapeHtml(data.address || '')}</td>
+                <td>${escapeHtml(data.fault_location || '')}</td>
+                <td>${escapeHtml(repairCategoryLabel(data.category))}</td>
+                <td>${escapeHtml(data.request_date || '')}</td>
+                <td>
+                  <div class="repair-due">
+                    <span>${escapeHtml(displayRepairDateTime(data.due_at))}</span>
+                    ${overdue ? `<span class="overdue-chip">${escapeHtml(t('repair.overdue'))}</span>` : ''}
+                  </div>
+                </td>
+                <td>${escapeHtml(data.assignee || '')}</td>
+                <td>${row.file_path && canUseRepairAction('download') ? `
+                  <div class="file-actions">
+                    <button class="btn" data-repair-preview="${row.id}" data-filename="${escapeHtml(pathFileName(row.file_path) || `${REPAIR_PAGE_KEY}-${row.id}`)}">${escapeHtml(t('action.preview'))}</button>
+                    <button class="btn" data-repair-download="${row.id}" data-filename="${escapeHtml(pathFileName(row.file_path) || `${REPAIR_PAGE_KEY}-${row.id}`)}">${escapeHtml(t('action.download'))}</button>
+                  </div>
+                ` : ''}</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="btn" data-repair-edit="${row.id}" ${canUseRepairAction('update') ? '' : 'disabled'}>${escapeHtml(t('action.followRepair'))}</button>
+                    ${canUseRepairAction('delete') ? `<button class="btn danger" data-repair-delete="${row.id}">${escapeHtml(t('action.delete'))}</button>` : ''}
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function repairFieldValue(field, record = null) {
+  if (record) {
+    if (field.name === 'request_no') return repairRequestNo(record);
+    const data = repairData(record);
+    if (data[field.name] !== undefined && data[field.name] !== null) return data[field.name];
+  }
+  if (field.name === 'request_date') return localDateInput();
+  if (field.name === 'status') return 'new';
+  if (field.name === 'urgency') return 'general';
+  if (field.name === 'category') return 'other';
+  return '';
+}
+
+function renderRepairField(field) {
+  const value = repairFieldValue(field, state.editing);
+  const className = `form-field ${field.span === 2 ? 'span-2' : ''}`;
+  if (field.type === 'textarea') {
+    return `
+      <div class="${className}">
+        <label>${escapeHtml(t(field.labelKey))}</label>
+        <textarea name="${field.name}">${escapeHtml(value)}</textarea>
+      </div>
+    `;
+  }
+  if (field.type === 'select') {
+    const options = field.options();
+    return `
+      <div class="${className}">
+        <label>${escapeHtml(t(field.labelKey))}</label>
+        <select name="${field.name}">
+          ${options.map((option) => `<option value="${escapeHtml(option.value)}" ${String(value) === String(option.value) ? 'selected' : ''}>${escapeHtml(t(option.labelKey))}</option>`).join('')}
+        </select>
+      </div>
+    `;
+  }
+  return `
+    <div class="${className}">
+      <label>${escapeHtml(t(field.labelKey))}</label>
+      <input name="${field.name}" type="${field.type || 'text'}" value="${escapeHtml(value)}" ${field.readonly ? 'readonly' : ''} ${field.type === 'number' ? 'step="0.01"' : ''} />
+    </div>
+  `;
+}
+
+function renderRepairForm() {
+  return `
+    <form id="repair-form" class="form repair-form">
+      ${repairFieldSections.map((section) => `
+        <fieldset class="repair-form-section">
+          <legend>${escapeHtml(t(section.titleKey))}</legend>
+          <div class="repair-form-grid">
+            ${section.fields.map(renderRepairField).join('')}
+          </div>
+        </fieldset>
+      `).join('')}
+      <div class="form-field">
+        <label>${escapeHtml(t('field.repairAttachment'))}</label>
+        <input name="file" type="file" />
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="submit">${escapeHtml(t('action.save'))}</button>
+        <button class="btn" type="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </form>
+  `;
+}
+
+function repairFormValues(form) {
+  const values = {};
+  repairFields.forEach((field) => {
+    const control = form.elements[field.name];
+    if (!control) return;
+    values[field.name] = field.type === 'number' && control.value !== '' ? Number(control.value) : control.value;
+  });
+  return values;
+}
+
+async function saveRepair(form) {
+  const values = normalizeRepairValues(repairFormValues(form), !state.editing);
+  const file = form.elements.file.files[0];
+  let options;
+  if (file) {
+    const body = new FormData();
+    body.append('param', JSON.stringify(values));
+    body.append('file', file);
+    options = { method: state.editing ? 'PUT' : 'POST', body };
+  } else {
+    options = { method: state.editing ? 'PUT' : 'POST', json: values };
+  }
+  const url = state.editing
+    ? `/api/module-records/${REPAIR_RECORD_KEY}/${state.editing.id}`
+    : `/api/module-records/${REPAIR_RECORD_KEY}`;
+  const saved = await requestJson(url, options);
+  if (!state.editing) await ensureRepairRequestNo(saved);
+}
+
+function bindRepairModule() {
+  document.getElementById('new-row')?.addEventListener('click', () => openDrawer('form'));
+  bindListToolbar(REPAIR_PAGE_KEY);
+  bindImportForm(REPAIR_PAGE_KEY);
+  bindCommonDrawer();
+
+  const form = document.getElementById('repair-form');
+  if (form) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await saveRepair(event.currentTarget);
+        setMessage('common.saved');
+        await openModule(REPAIR_PAGE_KEY);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-repair-edit]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const rows = state.data[REPAIR_PAGE_KEY] || [];
+      openDrawer('form', rows.find((row) => String(row.id) === String(button.dataset.repairEdit)));
+    });
+  });
+  document.querySelectorAll('[data-repair-delete]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!confirm(t('common.confirmDelete'))) return;
+      try {
+        await requestJson(`/api/module-records/${REPAIR_RECORD_KEY}/${button.dataset.repairDelete}`, { method: 'DELETE' });
+        setMessage('common.deleted');
+        await openModule(REPAIR_PAGE_KEY);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  });
+  document.querySelectorAll('[data-repair-preview]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      await openPreview({
+        url: `/api/module-records/${REPAIR_RECORD_KEY}/${button.dataset.repairPreview}/file`,
+        filename: button.dataset.filename || `${REPAIR_PAGE_KEY}-${button.dataset.repairPreview}`,
+      });
+    });
+  });
+  document.querySelectorAll('[data-repair-download]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const blob = await requestJson(`/api/module-records/${REPAIR_RECORD_KEY}/${button.dataset.repairDownload}/file`, { method: 'GET' });
+        downloadBlob(blob, button.dataset.filename || `${REPAIR_PAGE_KEY}-${button.dataset.repairDownload}`);
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  });
+}
+
 function renderDocumentModule(key) {
   const module = documentModules[key];
   const rows = state.data[key] || [];
@@ -2847,7 +3781,7 @@ function renderDrawerIfNeeded(contentRenderer) {
   const title = drawerTitle();
   return `
     <div class="drawer-backdrop" role="presentation">
-      <aside class="drawer" role="dialog" aria-modal="true">
+      <aside class="drawer ${isRepairModule(state.active) ? 'repair-drawer' : ''}" role="dialog" aria-modal="true">
         <div class="drawer-head">
           <h3>${escapeHtml(title)}</h3>
           <button class="btn" id="drawer-close" type="button">${escapeHtml(t('action.close'))}</button>
@@ -2861,6 +3795,8 @@ function renderDrawerIfNeeded(contentRenderer) {
 function drawerTitle() {
   if (state.drawer === 'import') return t('action.importCsv');
   if (state.drawer === 'tags') return t('action.manageTags');
+  if (isRepairModule(state.active) && state.editing) return t('action.followRepair');
+  if (isRepairModule(state.active)) return t('action.createRepair');
   if (state.editing) return t('action.edit');
   if (state.active === 'policies') return t('action.createRole');
   if (state.active === 'accounts') return t('action.createAccount');
@@ -2957,6 +3893,10 @@ function render() {
   }
   if (cgiModules[state.active]) {
     renderCgiModule(state.active);
+    return;
+  }
+  if (isRepairModule(state.active)) {
+    renderRepairModule();
     return;
   }
   if (documentModules[state.active]) {

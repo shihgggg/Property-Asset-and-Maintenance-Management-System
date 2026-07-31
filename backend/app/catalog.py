@@ -71,6 +71,43 @@ DOCUMENT_SERVICES = {
 
 
 RECORD_MODULES = {
+    "maintenance_requests": {
+        "title": "住户报修管理",
+        "group": "维运管理",
+        "hidden": True,
+        "file": True,
+        "permissions": {
+            "list": "MaintenanceRegulationManage:ListAll",
+            "create": "MaintenanceRegulationManage:AddRegulation",
+            "update": "MaintenanceRegulationManage:UpdateRegulation",
+            "delete": "MaintenanceRegulationManage:RemoveRegulation",
+            "download": "MaintenanceRegulationManage:DownloadRegulation",
+        },
+        "fields": [
+            {"name": "request_no", "label": "报修编号"},
+            {"name": "request_date", "label": "报修日期", "type": "date"},
+            {"name": "resident_name", "label": "姓名"},
+            {"name": "contact_phone", "label": "联络电话"},
+            {"name": "address", "label": "地址"},
+            {"name": "available_time", "label": "可配合时段"},
+            {"name": "fault_location", "label": "故障位置"},
+            {"name": "occurred_at", "label": "发生时间", "type": "datetime-local"},
+            {"name": "urgency", "label": "紧急程度"},
+            {"name": "description", "label": "故障说明"},
+            {"name": "status", "label": "处理状态"},
+            {"name": "category", "label": "维修分类"},
+            {"name": "accepted_by", "label": "受理人"},
+            {"name": "accepted_date", "label": "受理日期", "type": "date"},
+            {"name": "assignee", "label": "负责人"},
+            {"name": "contractor", "label": "协力厂商"},
+            {"name": "scheduled_at", "label": "预约处理时间", "type": "datetime-local"},
+            {"name": "due_at", "label": "预计完成期限", "type": "datetime-local"},
+            {"name": "completion_time", "label": "完成时间", "type": "datetime-local"},
+            {"name": "completion_notes", "label": "处理结果"},
+            {"name": "repair_cost", "label": "费用"},
+            {"name": "verification_result", "label": "验收结果"},
+        ],
+    },
     "rental_equipment": {
         "title": "租赁设备清单",
         "group": "资产管理",
@@ -227,4 +264,3 @@ ALL_PERMISSIONS = sorted(
         "ModuleRecords:ListAll", "ModuleRecords:Create", "ModuleRecords:Update", "ModuleRecords:Remove", "ModuleRecords:Download",
     }
 )
-

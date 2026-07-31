@@ -157,11 +157,13 @@ def seed_data(db: Session) -> None:
         floor_15 = db.query(Floor).filter(Floor.short_code == "15F").first()
         meeting = db.query(SpaceType).filter(SpaceType.short_code == "meet").first()
         garden = db.query(SpaceType).filter(SpaceType.short_code == "garden").first()
-        spaces = [
-            Space(name="大厅会议室", type=meeting.id, floor_id=floor_1.id, short_code="BM", description="", rent=True, rent_price_info="每小时 50 元", space_code="1F-meetBM"),
-            Space(name="协作会议室", type=meeting.id, floor_id=floor_2.id, short_code="A", description="", rent=True, rent_price_info="每小时 80 元", space_code="2F-meetA"),
-            Space(name="空中花园", type=garden.id, floor_id=floor_15.id, short_code="AG", description="", rent=False, rent_price_info="", space_code="15F-gardenAG"),
-        ]
+        spaces = []
+        if floor_1 and meeting:
+            spaces.append(Space(name="大厅会议室", type=meeting.id, floor_id=floor_1.id, short_code="BM", description="", rent=True, rent_price_info="每小时 50 元", space_code="1F-meetBM"))
+        if floor_2 and meeting:
+            spaces.append(Space(name="协作会议室", type=meeting.id, floor_id=floor_2.id, short_code="A", description="", rent=True, rent_price_info="每小时 80 元", space_code="2F-meetA"))
+        if floor_15 and garden:
+            spaces.append(Space(name="空中花园", type=garden.id, floor_id=floor_15.id, short_code="AG", description="", rent=False, rent_price_info="", space_code="15F-gardenAG"))
         db.add_all(spaces)
         db.commit()
 
@@ -185,20 +187,21 @@ def seed_data(db: Session) -> None:
         space = db.query(Space).filter(Space.space_code == "1F-meetBM").first()
         category = db.query(SystemCategory).filter(SystemCategory.short_code == "fire").first()
         device_type = db.query(DeviceType).filter(DeviceType.short_code == "sensor").first()
-        short_code = f"{category.short_code}-{device_type.short_code}-001"
-        db.add(Device(
-            floor_id=space.floor_id,
-            space_id=space.id,
-            serial_number="001",
-            short_code=short_code,
-            device_code=f"{space.space_code}-{short_code}",
-            system_category_id=category.id,
-            device_type=device_type.id,
-            device_name="大厅红外线感测器",
-            description="",
-            status="正常运转",
-        ))
-        db.commit()
+        if space and category and device_type:
+            short_code = f"{category.short_code}-{device_type.short_code}-001"
+            db.add(Device(
+                floor_id=space.floor_id,
+                space_id=space.id,
+                serial_number="001",
+                short_code=short_code,
+                device_code=f"{space.space_code}-{short_code}",
+                system_category_id=category.id,
+                device_type=device_type.id,
+                device_name="大厅红外线感测器",
+                description="",
+                status="正常运转",
+            ))
+            db.commit()
 
     if db.query(DocumentTag).count() == 0:
         for service_key in ["asset_regulation", "maintenance_regulation", "contractor_regulation", "crmp", "ltmp"]:

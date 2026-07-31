@@ -13,10 +13,18 @@ from sqlalchemy.orm import Session
 from .catalog import RECORD_MODULES
 from .database import BACKEND_ROOT, STORAGE_DIR, get_db
 from .models import ModuleRecord
-from .security import bearer_token, account_from_token, require_permission
+from .security import bearer_token, account_from_token, permissions_for, require_permission
 
 
 router = APIRouter(prefix="/api/module-records", tags=["module-records"])
+
+DEFAULT_PERMISSIONS = {
+    "list": "ModuleRecords:ListAll",
+    "create": "ModuleRecords:Create",
+    "update": "ModuleRecords:Update",
+    "delete": "ModuleRecords:Remove",
+    "download": "ModuleRecords:Download",
+}
 
 
 def current_account(db: Session, authorization: str | None):
@@ -64,27 +72,49 @@ def ensure_module(module_key: str) -> dict[str, Any]:
     return config
 
 
+def permission_candidates(config: dict[str, Any], action: str) -> list[str]:
+    custom = config.get("permissions", {}).get(action)
+    default = DEFAULT_PERMISSIONS[action]
+    return [permission for permission in [custom, default] if permission]
+
+
+def has_record_permission(account: Any, config: dict[str, Any], action: str) -> bool:
+    account_permissions = set(permissions_for(account))
+    return any(permission in account_permissions for permission in permission_candidates(config, action))
+
+
+def require_record_permission(account: Any, config: dict[str, Any], action: str) -> None:
+    if not has_record_permission(account, config, action):
+        require_permission(account, permission_candidates(config, action)[0])
+
+
 @router.get("/schemas")
 def schemas(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     account = current_account(db, authorization)
-    require_permission(account, "ModuleRecords:ListAll")
-    return {"modules": RECORD_MODULES}
+    visible_modules = {
+        key: config
+        for key, config in RECORD_MODULES.items()
+        if has_record_permission(account, config, "list")
+    }
+    if not visible_modules:
+        require_permission(account, "ModuleRecords:ListAll")
+    return {"modules": visible_modules}
 
 
 @router.get("/{module_key}")
 def list_records(module_key: str, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    ensure_module(module_key)
+    config = ensure_module(module_key)
     account = current_account(db, authorization)
-    require_permission(account, "ModuleRecords:ListAll")
+    require_record_permission(account, config, "list")
     records = db.query(ModuleRecord).filter(ModuleRecord.module_key == module_key).order_by(ModuleRecord.id.desc()).all()
     return {"records": [serialize(record) for record in records]}
 
 
 @router.post("/{module_key}")
 async def create_record(module_key: str, request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    ensure_module(module_key)
+    config = ensure_module(module_key)
     account = current_account(db, authorization)
-    require_permission(account, "ModuleRecords:Create")
+    require_record_permission(account, config, "create")
     data, upload = await read_payload(request)
     record = ModuleRecord(module_key=module_key, data_json=json.dumps(data, ensure_ascii=False), user=account.name)
     db.add(record)
@@ -98,9 +128,9 @@ async def create_record(module_key: str, request: Request, authorization: str | 
 
 @router.put("/{module_key}/{record_id}")
 async def update_record(module_key: str, record_id: int, request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    ensure_module(module_key)
+    config = ensure_module(module_key)
     account = current_account(db, authorization)
-    require_permission(account, "ModuleRecords:Update")
+    require_record_permission(account, config, "update")
     record = db.query(ModuleRecord).filter(ModuleRecord.module_key == module_key, ModuleRecord.id == record_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Record not found")
@@ -117,9 +147,9 @@ async def update_record(module_key: str, record_id: int, request: Request, autho
 
 @router.delete("/{module_key}/{record_id}")
 def delete_record(module_key: str, record_id: int, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    ensure_module(module_key)
+    config = ensure_module(module_key)
     account = current_account(db, authorization)
-    require_permission(account, "ModuleRecords:Remove")
+    require_record_permission(account, config, "delete")
     record = db.query(ModuleRecord).filter(ModuleRecord.module_key == module_key, ModuleRecord.id == record_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Record not found")
@@ -130,9 +160,9 @@ def delete_record(module_key: str, record_id: int, authorization: str | None = H
 
 @router.get("/{module_key}/{record_id}/file")
 def download_record_file(module_key: str, record_id: int, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    ensure_module(module_key)
+    config = ensure_module(module_key)
     account = current_account(db, authorization)
-    require_permission(account, "ModuleRecords:Download")
+    require_record_permission(account, config, "download")
     record = db.query(ModuleRecord).filter(ModuleRecord.module_key == module_key, ModuleRecord.id == record_id).first()
     if not record or not record.file_path:
         raise HTTPException(status_code=404, detail="File not found")
@@ -140,4 +170,3 @@ def download_record_file(module_key: str, record_id: int, authorization: str | N
     if not str(target).startswith(str(STORAGE_DIR.resolve())) or not target.exists():
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(target, filename=target.name)
-
