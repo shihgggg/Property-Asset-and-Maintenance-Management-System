@@ -1,6 +1,6 @@
 backend/.venv/
-backend/data/*.db
-backend/data/*.db-*
+backend/data/**
+!backend/data/.gitkeep
 backend/app/__pycache__/
 backend/app/**/*.pyc
 backend/storage/**

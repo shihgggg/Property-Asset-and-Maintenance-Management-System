@@ -1,5 +1,7 @@
 const SUPPORTED_LANGS = ['zh-TW', 'zh-CN', 'en'];
 const APP_NAME_KEY = 'app.name';
+const TABLE_STATE_STORAGE_KEY = 'pm_table_preferences';
+const TABLE_PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 function detectLanguage() {
   const saved = localStorage.getItem('pm_lang');
@@ -19,6 +21,15 @@ function loadNavCollapsed() {
   }
 }
 
+function loadTablePreferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TABLE_STATE_STORAGE_KEY) || '{}');
+    return saved && typeof saved === 'object' ? saved : {};
+  } catch (_error) {
+    return {};
+  }
+}
+
 const state = {
   token: localStorage.getItem('teamwork_token') || '',
   refreshToken: localStorage.getItem('teamwork_refresh') || '',
@@ -31,6 +42,7 @@ const state = {
   preview: null,
   navCollapsed: loadNavCollapsed(),
   filters: {},
+  tableState: loadTablePreferences(),
   importResult: null,
   data: {},
   lookups: {},
@@ -94,20 +106,31 @@ const i18n = {
     'common.searchPlaceholder': '输入关键字检索目前清单',
     'common.noResults': '没有符合检索条件的资料',
     'common.filteredCount': '显示 {filtered} / {total} 笔',
+    'table.filterColumn': '筛选此栏',
+    'table.filterPlaceholder': '输入此栏关键字',
+    'table.applyFilter': '套用',
+    'table.clearFilter': '清除',
+    'table.sortAscending': '升序排列',
+    'table.sortDescending': '降序排列',
+    'table.clearSort': '清除排序',
+    'pagination.summary': '第 {start}-{end} 笔，共 {total} 笔',
+    'pagination.perPage': '每页显示',
+    'pagination.first': '首页',
+    'pagination.previous': '上一页',
+    'pagination.next': '下一页',
+    'pagination.last': '末页',
+    'pagination.page': '第 {page} 页',
     'common.saved': '已保存',
     'common.deleted': '已删除',
     'common.tagCreated': '标签已新增',
     'common.needRole': '请至少选择一个角色',
     'common.needPermission': '请至少选择一个权限',
     'dashboard.title': '总览',
-    'dashboard.desc': '系统依照 API markdown 与功能 PDF 分成权限、资产、绩效、组织、维运五组。',
-    'dashboard.cgi': 'CGI 兼容服务',
-    'dashboard.docs': '文件型服务',
-    'dashboard.records': 'PDF 扩充模块',
+    'dashboard.desc': '集中查看物业资产、组织、绩效与维运资料，快速进入日常管理工作。',
+    'dashboard.cgi': '基础资料模块',
+    'dashboard.docs': '文件管理模块',
+    'dashboard.records': '业务记录模块',
     'dashboard.storage': '上传文件位置',
-    'module.cgiDesc': '保留既有 .cgi?action=... API，相容原 API 文件。',
-    'module.docDesc': '文件清单支援标签、上传、更新、删除与下载。',
-    'module.recordDesc': '此模块来自功能 PDF，使用通用记录 API 保存字段与附件。',
     'module.list': '资料清单',
     'module.fileList': '文件清单',
     'module.recordList': '记录清单',
@@ -124,8 +147,30 @@ const i18n = {
     'module.contractorRegulations': '协约厂商管理清单',
     'module.crmp': '危机处理及应变计划',
     'module.ltmp': '长期修改删除计划',
-    'module.repairDesc': '登记社区住户报修、派工跟进、期限控管与结案验收。',
     'module.repairList': '报修工单清单',
+    'module.desc.policies': '管理角色模板及各模块的操作权限。',
+    'module.desc.accounts': '建立、停用账号，并为使用者指派角色。',
+    'module.desc.floors': '管理社区楼层名称、简码及说明，供空间资料使用。',
+    'module.desc.spaceTypes': '定义空间用途类型，供空间建档与分类使用。',
+    'module.desc.spaces': '管理社区空间、所属楼层、用途类型与租赁信息。',
+    'module.desc.systemCategories': '建立设备所属系统分类，方便维运归类与查找。',
+    'module.desc.deviceTypes': '管理设备类型与简码，统一设备建档方式。',
+    'module.desc.devices': '记录纳管设备的位置、编号、状态及基本信息。',
+    'module.desc.assetRegulations': '集中保存资产管理制度文件、说明与分类标签。',
+    'module.desc.maintenanceRegulations': '登记社区住户报修、派工跟进、期限控管与结案验收。',
+    'module.desc.contractorRegulations': '保存协约厂商的合约、规范及相关文件。',
+    'module.desc.crmp': '保存危机处理及紧急应变计划，供事件发生时快速查阅。',
+    'module.desc.ltmp': '管理长期修缮与更新计划、附件及分类资料。',
+    'module.desc.rental_equipment': '管理可供租赁设备的库存、位置、数量与费用信息。',
+    'module.desc.equipment_rentals': '登记设备租赁、归还期限、使用状态与费用。',
+    'module.desc.space_rentals': '登记空间租赁、使用期限、归还状态与费用。',
+    'module.desc.performance_evaluations': '保存管理绩效评估资料、发布信息与附件。',
+    'module.desc.quality_management': '管理质量制度文件、发布信息与分类标签。',
+    'module.desc.management_zones': '管理各分区资料、发布信息与相关附件。',
+    'module.desc.personnel_licenses': '管理人员证照、有效期限、适用范围与附件。',
+    'module.desc.personnel_regulations': '管理人事制度资料、发布信息与相关附件。',
+    'module.desc.duty_regulations': '管理勤务制度资料、发布信息与相关附件。',
+    'module.desc.work_records': '记录工作时间、主题、内容、填报人员与相关附件。',
     'field.roleName': '角色名称',
     'field.roleTemplate': '角色模板',
     'field.rolePermissions': '模块权限',
@@ -336,20 +381,31 @@ const i18n = {
     'common.searchPlaceholder': '輸入關鍵字檢索目前清單',
     'common.noResults': '沒有符合檢索條件的資料',
     'common.filteredCount': '顯示 {filtered} / {total} 筆',
+    'table.filterColumn': '篩選此欄',
+    'table.filterPlaceholder': '輸入此欄關鍵字',
+    'table.applyFilter': '套用',
+    'table.clearFilter': '清除',
+    'table.sortAscending': '升冪排列',
+    'table.sortDescending': '降冪排列',
+    'table.clearSort': '清除排序',
+    'pagination.summary': '第 {start}-{end} 筆，共 {total} 筆',
+    'pagination.perPage': '每頁顯示',
+    'pagination.first': '首頁',
+    'pagination.previous': '上一頁',
+    'pagination.next': '下一頁',
+    'pagination.last': '末頁',
+    'pagination.page': '第 {page} 頁',
     'common.saved': '已儲存',
     'common.deleted': '已刪除',
     'common.tagCreated': '標籤已新增',
     'common.needRole': '請至少選擇一個角色',
     'common.needPermission': '請至少選擇一個權限',
     'dashboard.title': '總覽',
-    'dashboard.desc': '系統依照 API markdown 與功能 PDF 分成權限、資產、績效、組織、維運五組。',
-    'dashboard.cgi': 'CGI 相容服務',
-    'dashboard.docs': '文件型服務',
-    'dashboard.records': 'PDF 擴充模組',
+    'dashboard.desc': '集中查看物業資產、組織、績效與維運資料，快速進入日常管理工作。',
+    'dashboard.cgi': '基礎資料模組',
+    'dashboard.docs': '文件管理模組',
+    'dashboard.records': '業務記錄模組',
     'dashboard.storage': '上傳文件位置',
-    'module.cgiDesc': '保留既有 .cgi?action=... API，相容原 API 文件。',
-    'module.docDesc': '文件清單支援標籤、上傳、更新、刪除與下載。',
-    'module.recordDesc': '此模組來自功能 PDF，使用通用記錄 API 保存欄位與附件。',
     'module.list': '資料清單',
     'module.fileList': '文件清單',
     'module.recordList': '記錄清單',
@@ -366,8 +422,30 @@ const i18n = {
     'module.contractorRegulations': '協約廠商管理清單',
     'module.crmp': '危機處理及應變計畫',
     'module.ltmp': '長期修改刪除計畫',
-    'module.repairDesc': '登記社區住戶報修、派工跟進、期限控管與結案驗收。',
     'module.repairList': '報修工單清單',
+    'module.desc.policies': '管理角色範本及各模組的操作權限。',
+    'module.desc.accounts': '建立、停用帳號，並為使用者指派角色。',
+    'module.desc.floors': '管理社區樓層名稱、簡碼及說明，供空間資料使用。',
+    'module.desc.spaceTypes': '定義空間用途類型，供空間建檔與分類使用。',
+    'module.desc.spaces': '管理社區空間、所屬樓層、用途類型與租賃資訊。',
+    'module.desc.systemCategories': '建立設備所屬系統分類，方便維運歸類與查找。',
+    'module.desc.deviceTypes': '管理設備類型與簡碼，統一設備建檔方式。',
+    'module.desc.devices': '記錄納管設備的位置、編號、狀態及基本資訊。',
+    'module.desc.assetRegulations': '集中保存資產管理制度文件、說明與分類標籤。',
+    'module.desc.maintenanceRegulations': '登記社區住戶報修、派工跟進、期限控管與結案驗收。',
+    'module.desc.contractorRegulations': '保存協約廠商的合約、規範及相關文件。',
+    'module.desc.crmp': '保存危機處理及緊急應變計畫，供事件發生時快速查閱。',
+    'module.desc.ltmp': '管理長期修繕與更新計畫、附件及分類資料。',
+    'module.desc.rental_equipment': '管理可供租賃設備的庫存、位置、數量與費用資訊。',
+    'module.desc.equipment_rentals': '登記設備租賃、歸還期限、使用狀態與費用。',
+    'module.desc.space_rentals': '登記空間租賃、使用期限、歸還狀態與費用。',
+    'module.desc.performance_evaluations': '保存管理績效評估資料、發布資訊與附件。',
+    'module.desc.quality_management': '管理品質制度文件、發布資訊與分類標籤。',
+    'module.desc.management_zones': '管理各分區資料、發布資訊與相關附件。',
+    'module.desc.personnel_licenses': '管理人員證照、有效期限、適用範圍與附件。',
+    'module.desc.personnel_regulations': '管理人事制度資料、發布資訊與相關附件。',
+    'module.desc.duty_regulations': '管理勤務制度資料、發布資訊與相關附件。',
+    'module.desc.work_records': '記錄工作時間、主題、內容、填報人員與相關附件。',
     'field.roleName': '角色名稱',
     'field.roleTemplate': '角色範本',
     'field.rolePermissions': '模組權限',
@@ -578,20 +656,31 @@ const i18n = {
     'common.searchPlaceholder': 'Search the current list',
     'common.noResults': 'No matching data',
     'common.filteredCount': 'Showing {filtered} / {total}',
+    'table.filterColumn': 'Filter this column',
+    'table.filterPlaceholder': 'Enter a column keyword',
+    'table.applyFilter': 'Apply',
+    'table.clearFilter': 'Clear',
+    'table.sortAscending': 'Sort ascending',
+    'table.sortDescending': 'Sort descending',
+    'table.clearSort': 'Clear sorting',
+    'pagination.summary': 'Showing {start}-{end} of {total}',
+    'pagination.perPage': 'Rows per page',
+    'pagination.first': 'First',
+    'pagination.previous': 'Previous',
+    'pagination.next': 'Next',
+    'pagination.last': 'Last',
+    'pagination.page': 'Page {page}',
     'common.saved': 'Saved',
     'common.deleted': 'Deleted',
     'common.tagCreated': 'Tag created',
     'common.needRole': 'Select at least one role',
     'common.needPermission': 'Select at least one permission',
     'dashboard.title': 'Overview',
-    'dashboard.desc': 'The system follows the API markdown and functional PDF across access, assets, performance, organization, and maintenance.',
-    'dashboard.cgi': 'CGI-compatible services',
-    'dashboard.docs': 'Document services',
-    'dashboard.records': 'PDF extension modules',
+    'dashboard.desc': 'Review property assets, organization, performance, and maintenance data from one daily workspace.',
+    'dashboard.cgi': 'Master Data Modules',
+    'dashboard.docs': 'Document Modules',
+    'dashboard.records': 'Operational Records',
     'dashboard.storage': 'Upload storage',
-    'module.cgiDesc': 'Keeps the existing .cgi?action=... API contract from the API files.',
-    'module.docDesc': 'Document lists support tags, upload, update, deletion, and download.',
-    'module.recordDesc': 'This module comes from the functional PDF and stores fields plus attachments through a common records API.',
     'module.list': 'Data List',
     'module.fileList': 'File List',
     'module.recordList': 'Record List',
@@ -608,8 +697,30 @@ const i18n = {
     'module.contractorRegulations': 'Contractor Regulations',
     'module.crmp': 'Crisis and Risk Plans',
     'module.ltmp': 'Long-Term Maintenance Plans',
-    'module.repairDesc': 'Log resident repair requests, dispatch work, track deadlines, and close after verification.',
     'module.repairList': 'Repair Work Orders',
+    'module.desc.policies': 'Manage role templates and the actions each role can perform.',
+    'module.desc.accounts': 'Create or disable accounts and assign roles to users.',
+    'module.desc.floors': 'Manage floor names, codes, and notes used by space records.',
+    'module.desc.spaceTypes': 'Define usage types for classifying and creating spaces.',
+    'module.desc.spaces': 'Manage community spaces, floors, usage types, and rental information.',
+    'module.desc.systemCategories': 'Classify the systems that equipment belongs to for easier maintenance tracking.',
+    'module.desc.deviceTypes': 'Manage equipment types and codes for consistent asset records.',
+    'module.desc.devices': 'Track managed equipment locations, identifiers, status, and basic information.',
+    'module.desc.assetRegulations': 'Store asset management policies, descriptions, and category tags.',
+    'module.desc.maintenanceRegulations': 'Log resident repair requests, dispatch work, track deadlines, and close after verification.',
+    'module.desc.contractorRegulations': 'Store contractor agreements, standards, and related files.',
+    'module.desc.crmp': 'Store crisis and emergency response plans for quick access during incidents.',
+    'module.desc.ltmp': 'Manage long-term repair and renewal plans, attachments, and categories.',
+    'module.desc.rental_equipment': 'Manage rentable equipment inventory, locations, quantities, and fees.',
+    'module.desc.equipment_rentals': 'Track equipment rentals, return deadlines, condition, and fees.',
+    'module.desc.space_rentals': 'Track space rentals, usage deadlines, return status, and fees.',
+    'module.desc.performance_evaluations': 'Store management performance evaluations, publishing details, and attachments.',
+    'module.desc.quality_management': 'Manage quality policy documents, publishing details, and category tags.',
+    'module.desc.management_zones': 'Manage zone information, publishing details, and related attachments.',
+    'module.desc.personnel_licenses': 'Manage personnel licenses, validity dates, scope, and attachments.',
+    'module.desc.personnel_regulations': 'Manage personnel policies, publishing details, and related attachments.',
+    'module.desc.duty_regulations': 'Manage duty policies, publishing details, and related attachments.',
+    'module.desc.work_records': 'Record work times, subjects, details, staff, and related attachments.',
     'field.roleName': 'Role Name',
     'field.roleTemplate': 'Role Template',
     'field.rolePermissions': 'Module Permissions',
@@ -901,6 +1012,10 @@ function formatText(key, values = {}) {
 
 function titleKey(key) {
   return `module.${key}`;
+}
+
+function moduleDescriptionKey(key) {
+  return `module.desc.${key}`;
 }
 
 const app = document.getElementById('app');
@@ -1961,6 +2076,186 @@ function searchableRowText(key, row) {
   return values.map((value) => displayValue(value)).join(' ').toLowerCase();
 }
 
+function tableFieldType(field, columnKey) {
+  if (columnKey === 'id' || field?.type === 'number' || String(columnKey).endsWith('_id')) return 'number';
+  if (field?.type === 'date' || field?.type === 'datetime-local') return 'date';
+  if (field?.type === 'checkbox') return 'boolean';
+  return 'text';
+}
+
+function cgiTableColumns(key) {
+  const module = cgiModules[key];
+  return defaultColumns(module).map((column) => {
+    const field = module.fields?.find((item) => item.name === column.name);
+    const numericColumn = ['field.typeId', 'field.floorId', 'field.spaceId'].includes(column.labelKey);
+    return {
+      key: column.name,
+      labelKey: column.labelKey,
+      label: column.label,
+      type: numericColumn ? 'number' : tableFieldType(field, column.name),
+      value: (row) => {
+        if (column.render) return displayValue(column.render(row[column.name], row));
+        return displayValue(row[column.name]);
+      },
+      sortValue: (row) => {
+        const value = fieldValue(field || { name: column.name }, row);
+        if (field?.type !== 'checkbox') return row[column.name];
+        return value === true || value === 1 || value === '1' || value === 'true';
+      },
+    };
+  });
+}
+
+function policyTableColumns() {
+  return [
+    { key: 'id', labelKey: 'common.id', type: 'number', value: (row) => row.id },
+    { key: 'name', labelKey: 'field.roleName', type: 'text', value: (row) => row.name },
+    { key: 'permissions', labelKey: 'field.rolePermissions', type: 'text', value: (row) => summarizeRole(row.permissions || []) },
+    { key: 'description', labelKey: 'common.description', type: 'text', value: (row) => row.description || '' },
+  ];
+}
+
+function repairTableColumns() {
+  return [
+    { key: 'request_no', labelKey: 'field.repairNo', type: 'text', value: repairRequestNo },
+    { key: 'status', labelKey: 'field.status', type: 'number', value: (row) => repairStatusLabel(repairData(row).status), sortValue: repairStatusRank },
+    { key: 'urgency', labelKey: 'field.urgency', type: 'number', value: (row) => repairUrgencyLabel(repairData(row).urgency), sortValue: repairUrgencyRank },
+    { key: 'resident_name', labelKey: 'field.residentName', type: 'text', value: (row) => repairData(row).resident_name || '' },
+    { key: 'contact_phone', labelKey: 'field.contactPhone', type: 'text', value: (row) => repairData(row).contact_phone || '' },
+    { key: 'address', labelKey: 'field.address', type: 'text', value: (row) => repairData(row).address || '' },
+    { key: 'fault_location', labelKey: 'field.faultLocation', type: 'text', value: (row) => repairData(row).fault_location || '' },
+    { key: 'category', labelKey: 'field.repairCategory', type: 'text', value: (row) => repairCategoryLabel(repairData(row).category) },
+    { key: 'request_date', labelKey: 'field.requestDate', type: 'date', value: (row) => repairData(row).request_date || '', sortValue: (row) => repairData(row).request_date },
+    { key: 'due_at', labelKey: 'field.dueAt', type: 'date', value: (row) => displayRepairDateTime(repairData(row).due_at), sortValue: (row) => repairData(row).due_at },
+    { key: 'assignee', labelKey: 'field.assignee', type: 'text', value: (row) => repairData(row).assignee || '' },
+    { key: 'file_name', labelKey: 'common.file', type: 'text', value: (row) => pathFileName(row.file_path) },
+  ];
+}
+
+function documentTableColumns(key) {
+  return [
+    { key: 'id', labelKey: 'common.id', type: 'number', value: (row) => row.id },
+    { key: 'title', labelKey: 'field.title', type: 'text', value: (row) => row.title || '' },
+    { key: 'description', labelKey: 'common.description', type: 'text', value: (row) => row.description || '' },
+    { key: 'tag', labelKey: 'common.tag', type: 'text', value: (row) => tagNameForDocument(key, row.tag) },
+    { key: 'upload_time', labelKey: 'field.uploadTime', type: 'date', value: (row) => dateFromSeconds(row.upload_time), sortValue: (row) => row.upload_time ? Number(row.upload_time) * 1000 : null },
+    { key: 'user', labelKey: 'field.user', type: 'text', value: (row) => row.user || '' },
+    { key: 'file_name', labelKey: 'common.file', type: 'text', value: (row) => pathFileName(row.file_path) },
+  ];
+}
+
+function recordTableColumns(key) {
+  const schema = state.recordSchemas[key];
+  if (!schema) return [];
+  return [
+    { key: 'id', labelKey: 'common.id', type: 'number', value: (row) => row.id },
+    ...schema.fields.slice(0, 7).map((field) => ({
+      key: field.name,
+      label: field.label,
+      type: tableFieldType(field, field.name),
+      value: (row) => displayValue(row.data?.[field.name]),
+      sortValue: (row) => row.data?.[field.name],
+    })),
+    { key: 'file_name', labelKey: 'common.file', type: 'text', value: (row) => pathFileName(row.file_path) },
+  ];
+}
+
+function getModuleTableColumns(key) {
+  if (key === 'policies') return policyTableColumns();
+  if (cgiModules[key]) return cgiTableColumns(key);
+  if (isRepairModule(key)) return repairTableColumns();
+  if (documentModules[key]) return documentTableColumns(key);
+  return recordTableColumns(key);
+}
+
+function getTableState(key) {
+  const existing = state.tableState[key] || {};
+  const pageSize = TABLE_PAGE_SIZE_OPTIONS.includes(Number(existing.pageSize)) ? Number(existing.pageSize) : 20;
+  const next = {
+    sortKey: typeof existing.sortKey === 'string' ? existing.sortKey : '',
+    sortDirection: ['asc', 'desc'].includes(existing.sortDirection) ? existing.sortDirection : '',
+    columnFilters: existing.columnFilters && typeof existing.columnFilters === 'object' ? existing.columnFilters : {},
+    page: Math.max(1, Number(existing.page) || 1),
+    pageSize,
+  };
+  state.tableState[key] = next;
+  return next;
+}
+
+function saveTablePreferences() {
+  const preferences = {};
+  Object.entries(state.tableState).forEach(([key, tableState]) => {
+    preferences[key] = {
+      sortKey: tableState.sortKey || '',
+      sortDirection: tableState.sortDirection || '',
+      pageSize: TABLE_PAGE_SIZE_OPTIONS.includes(Number(tableState.pageSize)) ? Number(tableState.pageSize) : 20,
+    };
+  });
+  localStorage.setItem(TABLE_STATE_STORAGE_KEY, JSON.stringify(preferences));
+}
+
+function tableColumnValue(column, row) {
+  return column.value ? column.value(row) : row[column.key];
+}
+
+function filterRowsByColumns(key, rows, columns = getModuleTableColumns(key)) {
+  const filters = getTableState(key).columnFilters;
+  const activeFilters = Object.entries(filters).filter(([, value]) => String(value || '').trim() !== '');
+  if (!activeFilters.length) return rows;
+  const columnMap = new Map(columns.map((column) => [column.key, column]));
+  return rows.filter((row) => activeFilters.every(([columnKey, query]) => {
+    const column = columnMap.get(columnKey);
+    if (!column) return true;
+    return String(tableColumnValue(column, row) ?? '').toLocaleLowerCase().includes(String(query).trim().toLocaleLowerCase());
+  }));
+}
+
+function tableLocale() {
+  if (state.currentLang === 'zh-TW') return 'zh-Hant-TW';
+  if (state.currentLang === 'zh-CN') return 'zh-Hans-CN';
+  return 'en';
+}
+
+function tableComparableValue(column, row) {
+  const value = column.sortValue ? column.sortValue(row) : tableColumnValue(column, row);
+  if (value === null || value === undefined || value === '') return null;
+  if (column.type === 'number') {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+  if (column.type === 'date') {
+    const time = value instanceof Date ? value.getTime() : new Date(value).getTime();
+    return Number.isNaN(time) ? null : time;
+  }
+  if (column.type === 'boolean') return value === true || value === 1 || value === '1' || value === 'true' ? 1 : 0;
+  return String(value);
+}
+
+function compareTableColumnValues(left, right, column, direction) {
+  const leftValue = tableComparableValue(column, left);
+  const rightValue = tableComparableValue(column, right);
+  if (leftValue === null && rightValue === null) return 0;
+  if (leftValue === null) return 1;
+  if (rightValue === null) return -1;
+  let result;
+  if (column.type === 'text') {
+    result = String(leftValue).localeCompare(String(rightValue), tableLocale(), { numeric: true, sensitivity: 'base' });
+  } else {
+    result = leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0;
+  }
+  return direction === 'desc' ? -result : result;
+}
+
+function sortRowsByTableState(key, rows, columns = getModuleTableColumns(key)) {
+  const tableState = getTableState(key);
+  const column = columns.find((item) => item.key === tableState.sortKey);
+  if (!column || !tableState.sortDirection) return isRepairModule(key) ? sortRepairRows(rows, repairSortMode()) : rows;
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((left, right) => compareTableColumnValues(left.row, right.row, column, tableState.sortDirection) || left.index - right.index)
+    .map((item) => item.row);
+}
+
 function filterRows(key, rows) {
   const query = String(state.filters[key] || '').trim().toLowerCase();
   if (!query) return rows;
@@ -1968,8 +2263,27 @@ function filterRows(key, rows) {
 }
 
 function filteredRowsForModule(key) {
-  const rows = filterRows(key, state.data[key] || []);
-  return isRepairModule(key) ? sortRepairRows(rows, repairSortMode()) : rows;
+  const columns = getModuleTableColumns(key);
+  const rows = filterRowsByColumns(key, filterRows(key, state.data[key] || []), columns);
+  return sortRowsByTableState(key, rows, columns);
+}
+
+function tableViewForModule(key) {
+  const rows = filteredRowsForModule(key);
+  const tableState = getTableState(key);
+  const totalPages = Math.max(1, Math.ceil(rows.length / tableState.pageSize));
+  tableState.page = Math.min(Math.max(1, tableState.page), totalPages);
+  const startIndex = (tableState.page - 1) * tableState.pageSize;
+  return {
+    rows,
+    pageRows: rows.slice(startIndex, startIndex + tableState.pageSize),
+    page: tableState.page,
+    pageSize: tableState.pageSize,
+    totalPages,
+    start: rows.length ? startIndex + 1 : 0,
+    end: Math.min(startIndex + tableState.pageSize, rows.length),
+    total: rows.length,
+  };
 }
 
 function getModuleExportRows(key) {
@@ -2011,6 +2325,108 @@ function canImportModule(key) {
   return true;
 }
 
+function tableColumnLabel(column) {
+  return column.labelKey ? t(column.labelKey) : trRaw(column.label || column.key);
+}
+
+function nextSortDirection(tableState, columnKey) {
+  if (tableState.sortKey !== columnKey || !tableState.sortDirection) return 'asc';
+  if (tableState.sortDirection === 'asc') return 'desc';
+  return '';
+}
+
+function sortActionLabel(tableState, columnKey) {
+  const nextDirection = nextSortDirection(tableState, columnKey);
+  if (nextDirection === 'asc') return t('table.sortAscending');
+  if (nextDirection === 'desc') return t('table.sortDescending');
+  return t('table.clearSort');
+}
+
+function renderTableHeader(key, columns = getModuleTableColumns(key)) {
+  const tableState = getTableState(key);
+  return columns.map((column) => {
+    const direction = tableState.sortKey === column.key ? tableState.sortDirection : '';
+    const filterValue = tableState.columnFilters[column.key] || '';
+    const ariaSort = direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none';
+    const indicator = direction === 'asc' ? '&#9650;' : direction === 'desc' ? '&#9660;' : '&#8597;';
+    return `
+      <th aria-sort="${ariaSort}">
+        <div class="table-column-head">
+          <button
+            class="column-sort ${direction ? 'active' : ''}"
+            type="button"
+            data-table-sort="${escapeHtml(key)}"
+            data-column-key="${escapeHtml(column.key)}"
+            title="${escapeHtml(sortActionLabel(tableState, column.key))}"
+          >
+            <span>${escapeHtml(tableColumnLabel(column))}</span>
+            <span class="sort-indicator" aria-hidden="true">${indicator}</span>
+          </button>
+          <details class="column-filter ${filterValue ? 'active' : ''}">
+            <summary title="${escapeHtml(t('table.filterColumn'))}" aria-label="${escapeHtml(t('table.filterColumn'))}">
+              <span class="filter-icon" aria-hidden="true"></span>
+            </summary>
+            <div class="column-filter-popover">
+              <input
+                data-column-filter-input="${escapeHtml(column.key)}"
+                data-module-key="${escapeHtml(key)}"
+                value="${escapeHtml(filterValue)}"
+                placeholder="${escapeHtml(t('table.filterPlaceholder'))}"
+              />
+              <div class="column-filter-actions">
+                <button class="btn primary" type="button" data-column-filter-apply="${escapeHtml(column.key)}" data-module-key="${escapeHtml(key)}">${escapeHtml(t('table.applyFilter'))}</button>
+                <button class="btn" type="button" data-column-filter-clear="${escapeHtml(column.key)}" data-module-key="${escapeHtml(key)}">${escapeHtml(t('table.clearFilter'))}</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </th>
+    `;
+  }).join('');
+}
+
+function paginationPageNumbers(page, totalPages) {
+  const first = Math.max(1, Math.min(page - 2, totalPages - 4));
+  const last = Math.min(totalPages, Math.max(page + 2, 5));
+  const pages = [];
+  for (let value = first; value <= last; value += 1) pages.push(value);
+  return pages;
+}
+
+function renderPagination(key, view) {
+  const disableFirst = view.page <= 1 ? 'disabled' : '';
+  const disableLast = view.page >= view.totalPages ? 'disabled' : '';
+  return `
+    <div class="pagination-bar">
+      <span class="pagination-summary">${escapeHtml(formatText('pagination.summary', { start: view.start, end: view.end, total: view.total }))}</span>
+      <div class="pagination-controls">
+        <label class="page-size-control">
+          <span>${escapeHtml(t('pagination.perPage'))}</span>
+          <select data-page-size="${escapeHtml(key)}">
+            ${TABLE_PAGE_SIZE_OPTIONS.map((size) => `<option value="${size}" ${view.pageSize === size ? 'selected' : ''}>${size}</option>`).join('')}
+          </select>
+        </label>
+        <button class="btn page-nav" type="button" data-page-target="1" data-module-key="${escapeHtml(key)}" ${disableFirst}>${escapeHtml(t('pagination.first'))}</button>
+        <button class="btn page-nav" type="button" data-page-target="${Math.max(1, view.page - 1)}" data-module-key="${escapeHtml(key)}" ${disableFirst}>${escapeHtml(t('pagination.previous'))}</button>
+        <div class="page-numbers">
+          ${paginationPageNumbers(view.page, view.totalPages).map((page) => `
+            <button
+              class="btn page-number ${page === view.page ? 'active' : ''}"
+              type="button"
+              data-page-target="${page}"
+              data-module-key="${escapeHtml(key)}"
+              aria-label="${escapeHtml(formatText('pagination.page', { page }))}"
+              ${page === view.page ? 'aria-current="page"' : ''}
+            >${page}</button>
+          `).join('')}
+        </div>
+        <button class="btn page-nav" type="button" data-page-target="${Math.min(view.totalPages, view.page + 1)}" data-module-key="${escapeHtml(key)}" ${disableLast}>${escapeHtml(t('pagination.next'))}</button>
+        <button class="btn page-nav" type="button" data-page-target="${view.totalPages}" data-module-key="${escapeHtml(key)}" ${disableLast}>${escapeHtml(t('pagination.last'))}</button>
+      </div>
+    </div>
+  `;
+}
+
 function renderListToolbar(key, filteredCount, totalCount) {
   const query = state.filters[key] || '';
   return `
@@ -2042,6 +2458,7 @@ function bindListToolbar(key) {
   document.querySelector(`[data-list-search="${key}"]`)?.addEventListener('input', (event) => {
     const value = event.currentTarget.value;
     state.filters[key] = value;
+    getTableState(key).page = 1;
     render();
     requestAnimationFrame(() => {
       const input = document.querySelector(`[data-list-search="${key}"]`);
@@ -2053,10 +2470,16 @@ function bindListToolbar(key) {
   });
   document.querySelector(`[data-list-clear="${key}"]`)?.addEventListener('click', () => {
     state.filters[key] = '';
+    getTableState(key).page = 1;
     render();
   });
   document.querySelector(`[data-repair-sort="${key}"]`)?.addEventListener('change', (event) => {
     localStorage.setItem(REPAIR_SORT_STORAGE_KEY, event.currentTarget.value);
+    const tableState = getTableState(key);
+    tableState.sortKey = '';
+    tableState.sortDirection = '';
+    tableState.page = 1;
+    saveTablePreferences();
     render();
   });
   document.querySelector(`[data-list-template="${key}"]`)?.addEventListener('click', async () => {
@@ -2074,6 +2497,69 @@ function bindListToolbar(key) {
     } catch (error) {
       setError(error.message);
     }
+  });
+  bindTableControls(key);
+}
+
+function bindTableControls(key) {
+  document.querySelectorAll(`[data-table-sort="${key}"]`).forEach((button) => {
+    button.addEventListener('click', () => {
+      const tableState = getTableState(key);
+      const columnKey = button.dataset.columnKey;
+      const direction = nextSortDirection(tableState, columnKey);
+      tableState.sortKey = direction ? columnKey : '';
+      tableState.sortDirection = direction;
+      tableState.page = 1;
+      saveTablePreferences();
+      render();
+    });
+  });
+
+  const applyColumnFilter = (columnKey) => {
+    const tableState = getTableState(key);
+    const input = Array.from(document.querySelectorAll('[data-column-filter-input]'))
+      .find((item) => item.dataset.moduleKey === key && item.dataset.columnFilterInput === columnKey);
+    tableState.columnFilters[columnKey] = input?.value || '';
+    tableState.page = 1;
+    render();
+  };
+
+  document.querySelectorAll('[data-column-filter-apply]').forEach((button) => {
+    if (button.dataset.moduleKey !== key) return;
+    button.addEventListener('click', () => applyColumnFilter(button.dataset.columnFilterApply));
+  });
+  document.querySelectorAll('[data-column-filter-clear]').forEach((button) => {
+    if (button.dataset.moduleKey !== key) return;
+    button.addEventListener('click', () => {
+      const tableState = getTableState(key);
+      delete tableState.columnFilters[button.dataset.columnFilterClear];
+      tableState.page = 1;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-column-filter-input]').forEach((input) => {
+    if (input.dataset.moduleKey !== key) return;
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        applyColumnFilter(input.dataset.columnFilterInput);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-page-target]').forEach((button) => {
+    if (button.dataset.moduleKey !== key) return;
+    button.addEventListener('click', () => {
+      getTableState(key).page = Math.max(1, Number(button.dataset.pageTarget) || 1);
+      render();
+    });
+  });
+  document.querySelector(`[data-page-size="${key}"]`)?.addEventListener('change', (event) => {
+    const tableState = getTableState(key);
+    tableState.pageSize = TABLE_PAGE_SIZE_OPTIONS.includes(Number(event.currentTarget.value)) ? Number(event.currentTarget.value) : 20;
+    tableState.page = 1;
+    saveTablePreferences();
+    render();
   });
 }
 
@@ -2742,14 +3228,14 @@ function displayValue(value) {
   return trRaw(value ?? '');
 }
 
-function renderTable(rows, columns, kind, emptyKey = 'common.emptyData') {
+function renderTable(key, rows, columns, kind, emptyKey = 'common.emptyData') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   return `
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            ${columns.map((column) => `<th>${escapeHtml(column.labelKey ? t(column.labelKey) : trRaw(column.label))}</th>`).join('')}
+            ${renderTableHeader(key)}
             <th>${escapeHtml(t('common.actions'))}</th>
           </tr>
         </thead>
@@ -2778,19 +3264,20 @@ function renderCgiModule(key) {
     return;
   }
   const rows = state.data[key] || [];
-  const filteredRows = filterRows(key, rows);
+  const view = tableViewForModule(key);
   renderShell(`
     <div class="section-head">
       <div>
         <h2>${escapeHtml(t(module.titleKey))}</h2>
-        <p>${escapeHtml(t('module.cgiDesc'))}</p>
+        <p>${escapeHtml(t(moduleDescriptionKey(key)))}</p>
       </div>
       <button class="btn primary" id="new-row">${escapeHtml(key === 'accounts' ? t('action.createAccount') : t('action.create'))}</button>
     </div>
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.list'))}</div>
-      ${renderListToolbar(key, filteredRows.length, rows.length)}
-      ${renderTable(filteredRows, defaultColumns(module), 'cgi', rows.length ? 'common.noResults' : 'common.emptyData')}
+      ${renderListToolbar(key, view.total, rows.length)}
+      ${renderTable(key, view.pageRows, defaultColumns(module), 'cgi', rows.length ? 'common.noResults' : 'common.emptyData')}
+      ${renderPagination(key, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderCgiForm(key))}
   `);
@@ -2847,36 +3334,34 @@ function parsePermissionText(raw) {
 
 function renderPolicyModule(key) {
   const rows = state.data[key] || [];
-  const filteredRows = filterRows(key, rows);
+  const view = tableViewForModule(key);
   renderShell(`
     <div class="section-head">
       <div>
         <h2>${escapeHtml(t('module.policies'))}</h2>
-        <p>${escapeHtml(t('module.cgiDesc'))}</p>
+        <p>${escapeHtml(t(moduleDescriptionKey(key)))}</p>
       </div>
       <button class="btn primary" id="new-row">${escapeHtml(t('action.createRole'))}</button>
     </div>
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.list'))}</div>
-      ${renderListToolbar(key, filteredRows.length, rows.length)}
-      ${renderPolicyTable(filteredRows, rows.length ? 'common.noResults' : 'common.emptyData')}
+      ${renderListToolbar(key, view.total, rows.length)}
+      ${renderPolicyTable(key, view.pageRows, rows.length ? 'common.noResults' : 'common.emptyData')}
+      ${renderPagination(key, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderPolicyForm())}
   `);
   bindPolicyModule(key);
 }
 
-function renderPolicyTable(rows, emptyKey = 'common.emptyData') {
+function renderPolicyTable(key, rows, emptyKey = 'common.emptyData') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   return `
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>${escapeHtml(t('common.id'))}</th>
-            <th>${escapeHtml(t('field.roleName'))}</th>
-            <th>${escapeHtml(t('field.rolePermissions'))}</th>
-            <th>${escapeHtml(t('common.description'))}</th>
+            ${renderTableHeader(key)}
             <th>${escapeHtml(t('common.actions'))}</th>
           </tr>
         </thead>
@@ -3150,20 +3635,21 @@ function renderUrgencyBadge(value) {
 
 function renderRepairModule() {
   const rows = state.data[REPAIR_PAGE_KEY] || [];
-  const filteredRows = filteredRowsForModule(REPAIR_PAGE_KEY);
+  const view = tableViewForModule(REPAIR_PAGE_KEY);
   renderShell(`
     <div class="section-head">
       <div>
         <h2>${escapeHtml(t(repairModule.titleKey))}</h2>
-        <p>${escapeHtml(t('module.repairDesc'))}</p>
+        <p>${escapeHtml(t(moduleDescriptionKey(REPAIR_PAGE_KEY)))}</p>
       </div>
       <button class="btn primary" id="new-row" ${canUseRepairAction('create') ? '' : 'disabled'}>${escapeHtml(t('action.createRepair'))}</button>
     </div>
     ${renderRepairMetrics(rows)}
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.repairList'))}</div>
-      ${renderListToolbar(REPAIR_PAGE_KEY, filteredRows.length, rows.length)}
-      ${renderRepairTable(filteredRows, rows.length ? 'common.noResults' : 'repair.empty')}
+      ${renderListToolbar(REPAIR_PAGE_KEY, view.total, rows.length)}
+      ${renderRepairTable(view.pageRows, rows.length ? 'common.noResults' : 'repair.empty')}
+      ${renderPagination(REPAIR_PAGE_KEY, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(REPAIR_PAGE_KEY) : renderRepairForm())}
   `);
@@ -3177,18 +3663,7 @@ function renderRepairTable(rows, emptyKey = 'repair.empty') {
       <table>
         <thead>
           <tr>
-            <th>${escapeHtml(t('field.repairNo'))}</th>
-            <th>${escapeHtml(t('field.status'))}</th>
-            <th>${escapeHtml(t('field.urgency'))}</th>
-            <th>${escapeHtml(t('field.residentName'))}</th>
-            <th>${escapeHtml(t('field.contactPhone'))}</th>
-            <th>${escapeHtml(t('field.address'))}</th>
-            <th>${escapeHtml(t('field.faultLocation'))}</th>
-            <th>${escapeHtml(t('field.repairCategory'))}</th>
-            <th>${escapeHtml(t('field.requestDate'))}</th>
-            <th>${escapeHtml(t('field.dueAt'))}</th>
-            <th>${escapeHtml(t('field.assignee'))}</th>
-            <th>${escapeHtml(t('common.file'))}</th>
+            ${renderTableHeader(REPAIR_PAGE_KEY)}
             <th>${escapeHtml(t('common.actions'))}</th>
           </tr>
         </thead>
@@ -3391,13 +3866,13 @@ function bindRepairModule() {
 function renderDocumentModule(key) {
   const module = documentModules[key];
   const rows = state.data[key] || [];
-  const filteredRows = filterRows(key, rows);
+  const view = tableViewForModule(key);
   const tags = state.lookups[key]?.tags || [];
   renderShell(`
     <div class="section-head">
       <div>
         <h2>${escapeHtml(t(module.titleKey))}</h2>
-        <p>${escapeHtml(t('module.docDesc'))}</p>
+        <p>${escapeHtml(t(moduleDescriptionKey(key)))}</p>
       </div>
       <div class="actions">
         <button class="btn" id="manage-tags">${escapeHtml(t('action.manageTags'))}</button>
@@ -3406,8 +3881,9 @@ function renderDocumentModule(key) {
     </div>
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.fileList'))}</div>
-      ${renderListToolbar(key, filteredRows.length, rows.length)}
-      ${renderDocumentTable(filteredRows, tags, rows.length ? 'common.noResults' : 'common.emptyFile')}
+      ${renderListToolbar(key, view.total, rows.length)}
+      ${renderDocumentTable(key, view.pageRows, tags, rows.length ? 'common.noResults' : 'common.emptyFile')}
+      ${renderPagination(key, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'tags' ? renderTagForm(tags) : state.drawer === 'import' ? renderImportDrawer(key) : renderDocumentForm(key, tags))}
   `);
@@ -3456,7 +3932,7 @@ function renderTagForm(tags) {
   `;
 }
 
-function renderDocumentTable(rows, tags, emptyKey = 'common.emptyFile') {
+function renderDocumentTable(key, rows, tags, emptyKey = 'common.emptyFile') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   const tagName = (id) => tags.find((tag) => String(tag.id) === String(id))?.name || '';
   return `
@@ -3464,13 +3940,7 @@ function renderDocumentTable(rows, tags, emptyKey = 'common.emptyFile') {
       <table>
         <thead>
           <tr>
-            <th>${escapeHtml(t('common.id'))}</th>
-            <th>${escapeHtml(t('field.title'))}</th>
-            <th>${escapeHtml(t('common.description'))}</th>
-            <th>${escapeHtml(t('common.tag'))}</th>
-            <th>${escapeHtml(t('field.uploadTime'))}</th>
-            <th>${escapeHtml(t('field.user'))}</th>
-            <th>${escapeHtml(t('common.file'))}</th>
+            ${renderTableHeader(key)}
             <th>${escapeHtml(t('common.actions'))}</th>
           </tr>
         </thead>
@@ -3589,19 +4059,20 @@ function downloadBlob(blob, filename) {
 function renderRecordModule(key) {
   const schema = state.recordSchemas[key];
   const rows = state.data[key] || [];
-  const filteredRows = filterRows(key, rows);
+  const view = tableViewForModule(key);
   renderShell(`
     <div class="section-head">
       <div>
         <h2>${escapeHtml(trRaw(schema.title))}</h2>
-        <p>${escapeHtml(t('module.recordDesc'))}</p>
+        <p>${escapeHtml(t(moduleDescriptionKey(key)))}</p>
       </div>
       <button class="btn primary" id="new-row">${escapeHtml(t('action.createRecord'))}</button>
     </div>
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.recordList'))}</div>
-      ${renderListToolbar(key, filteredRows.length, rows.length)}
-      ${renderRecordTable(filteredRows, schema, rows.length ? 'common.noResults' : 'common.emptyRecord')}
+      ${renderListToolbar(key, view.total, rows.length)}
+      ${renderRecordTable(key, view.pageRows, schema, rows.length ? 'common.noResults' : 'common.emptyRecord')}
+      ${renderPagination(key, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderRecordForm(schema))}
   `);
@@ -3622,16 +4093,14 @@ function renderRecordForm(schema) {
   `;
 }
 
-function renderRecordTable(rows, schema, emptyKey = 'common.emptyRecord') {
+function renderRecordTable(key, rows, schema, emptyKey = 'common.emptyRecord') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   return `
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>${escapeHtml(t('common.id'))}</th>
-            ${schema.fields.slice(0, 7).map((field) => `<th>${escapeHtml(trRaw(field.label))}</th>`).join('')}
-            <th>${escapeHtml(t('common.file'))}</th>
+            ${renderTableHeader(key)}
             <th>${escapeHtml(t('common.actions'))}</th>
           </tr>
         </thead>
