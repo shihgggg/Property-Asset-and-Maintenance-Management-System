@@ -11,6 +11,7 @@ from .database import Base, engine
 from .routes_cgi import router as cgi_router
 from .routes_excel import router as excel_router
 from .routes_records import router as records_router
+from .routes_dashboard import router as dashboard_router
 from .seed import seed_data
 from .database import SessionLocal
 
@@ -31,6 +32,7 @@ app.add_middleware(
 app.include_router(cgi_router)
 app.include_router(excel_router)
 app.include_router(records_router)
+app.include_router(dashboard_router)
 
 CACHE_HEADERS = {"Cache-Control": "no-store, max-age=0"}
 

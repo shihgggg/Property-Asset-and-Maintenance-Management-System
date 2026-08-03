@@ -47,6 +47,8 @@ const state = {
   data: {},
   lookups: {},
   recordSchemas: {},
+  dashboard: null,
+  dashboardLoading: false,
   message: '',
   error: '',
 };
@@ -126,11 +128,53 @@ const i18n = {
     'common.needRole': '请至少选择一个角色',
     'common.needPermission': '请至少选择一个权限',
     'dashboard.title': '总览',
-    'dashboard.desc': '集中查看物业资产、组织、绩效与维运资料，快速进入日常管理工作。',
-    'dashboard.cgi': '基础资料模块',
-    'dashboard.docs': '文件管理模块',
-    'dashboard.records': '业务记录模块',
-    'dashboard.storage': '上传文件位置',
+    'dashboard.desc': '掌握今日维运重点，快速处理报修、设备与管理资料。',
+    'dashboard.greeting.morning': '早安，{name}',
+    'dashboard.greeting.afternoon': '午安，{name}',
+    'dashboard.greeting.evening': '晚安，{name}',
+    'dashboard.summary.attention': '今天有 {count} 项需要优先关注。',
+    'dashboard.summary.clear': '目前运作正常，没有待处理的异常提醒。',
+    'dashboard.quick.repair': '新增报修',
+    'dashboard.quick.work': '建立工作记录',
+    'dashboard.quick.document': '上传资产制度',
+    'dashboard.quick.devices': '前往设备清单',
+    'dashboard.metric.pendingRepairs': '待处理报修',
+    'dashboard.metric.pendingRepairsHint': '尚未完成或结案',
+    'dashboard.metric.overdueItems': '逾期未结事项',
+    'dashboard.metric.overdueItemsHint': '含报修、证照与租赁',
+    'dashboard.metric.abnormalDevices': '异常设备',
+    'dashboard.metric.abnormalDevicesHint': '设备状态需要确认',
+    'dashboard.metric.newDocuments': '本月新增文件',
+    'dashboard.metric.newDocumentsHint': '本月上传的管理文件',
+    'dashboard.section.attention': '今日关注',
+    'dashboard.section.attentionHint': '依紧急程度与期限排列',
+    'dashboard.section.repairStatus': '报修进度',
+    'dashboard.section.repairStatusHint': '目前工单的处理分布',
+    'dashboard.section.recent': '最近动态',
+    'dashboard.section.recentHint': '系统内最近更新的业务资料',
+    'dashboard.attention.repair_overdue': '报修已逾期',
+    'dashboard.attention.repair_urgent': '紧急报修',
+    'dashboard.attention.license_expired': '证照已过期',
+    'dashboard.attention.license_expiring': '证照即将到期',
+    'dashboard.attention.equipment_rental_overdue': '设备逾期未归还',
+    'dashboard.attention.space_rental_overdue': '空间使用已逾期',
+    'dashboard.status.new': '新报修 / 已受理',
+    'dashboard.status.assigned': '已派工 / 已预约',
+    'dashboard.status.in_progress': '处理中',
+    'dashboard.status.waiting_parts': '待料 / 待厂商',
+    'dashboard.status.completed': '已完成',
+    'dashboard.activity.document': '文件',
+    'dashboard.activity.repair': '报修',
+    'dashboard.activity.performance': '绩效',
+    'dashboard.activity.work_record': '工作记录',
+    'dashboard.activity.meta': '{user} · {time}',
+    'dashboard.empty.attention': '目前没有待处理事项',
+    'dashboard.empty.attentionHint': '需要关注的报修、证照与租赁会显示在这里。',
+    'dashboard.empty.repairStatus': '目前没有报修资料',
+    'dashboard.empty.recent': '目前没有近期动态',
+    'dashboard.loading': '正在整理营运资料...',
+    'dashboard.unavailable': '暂时无法载入总览资料',
+    'dashboard.view': '查看',
     'module.list': '资料清单',
     'module.fileList': '文件清单',
     'module.recordList': '记录清单',
@@ -401,11 +445,53 @@ const i18n = {
     'common.needRole': '請至少選擇一個角色',
     'common.needPermission': '請至少選擇一個權限',
     'dashboard.title': '總覽',
-    'dashboard.desc': '集中查看物業資產、組織、績效與維運資料，快速進入日常管理工作。',
-    'dashboard.cgi': '基礎資料模組',
-    'dashboard.docs': '文件管理模組',
-    'dashboard.records': '業務記錄模組',
-    'dashboard.storage': '上傳文件位置',
+    'dashboard.desc': '掌握今日維運重點，快速處理報修、設備與管理資料。',
+    'dashboard.greeting.morning': '早安，{name}',
+    'dashboard.greeting.afternoon': '午安，{name}',
+    'dashboard.greeting.evening': '晚安，{name}',
+    'dashboard.summary.attention': '今天有 {count} 項需要優先關注。',
+    'dashboard.summary.clear': '目前運作正常，沒有待處理的異常提醒。',
+    'dashboard.quick.repair': '新增報修',
+    'dashboard.quick.work': '建立工作記錄',
+    'dashboard.quick.document': '上傳資產制度',
+    'dashboard.quick.devices': '前往設備清單',
+    'dashboard.metric.pendingRepairs': '待處理報修',
+    'dashboard.metric.pendingRepairsHint': '尚未完成或結案',
+    'dashboard.metric.overdueItems': '逾期未結事項',
+    'dashboard.metric.overdueItemsHint': '含報修、證照與租賃',
+    'dashboard.metric.abnormalDevices': '異常設備',
+    'dashboard.metric.abnormalDevicesHint': '設備狀態需要確認',
+    'dashboard.metric.newDocuments': '本月新增文件',
+    'dashboard.metric.newDocumentsHint': '本月上傳的管理文件',
+    'dashboard.section.attention': '今日關注',
+    'dashboard.section.attentionHint': '依緊急程度與期限排列',
+    'dashboard.section.repairStatus': '報修進度',
+    'dashboard.section.repairStatusHint': '目前工單的處理分布',
+    'dashboard.section.recent': '最近動態',
+    'dashboard.section.recentHint': '系統內最近更新的業務資料',
+    'dashboard.attention.repair_overdue': '報修已逾期',
+    'dashboard.attention.repair_urgent': '緊急報修',
+    'dashboard.attention.license_expired': '證照已過期',
+    'dashboard.attention.license_expiring': '證照即將到期',
+    'dashboard.attention.equipment_rental_overdue': '設備逾期未歸還',
+    'dashboard.attention.space_rental_overdue': '空間使用已逾期',
+    'dashboard.status.new': '新報修 / 已受理',
+    'dashboard.status.assigned': '已派工 / 已預約',
+    'dashboard.status.in_progress': '處理中',
+    'dashboard.status.waiting_parts': '待料 / 待廠商',
+    'dashboard.status.completed': '已完成',
+    'dashboard.activity.document': '文件',
+    'dashboard.activity.repair': '報修',
+    'dashboard.activity.performance': '績效',
+    'dashboard.activity.work_record': '工作記錄',
+    'dashboard.activity.meta': '{user} · {time}',
+    'dashboard.empty.attention': '目前沒有待處理事項',
+    'dashboard.empty.attentionHint': '需要關注的報修、證照與租賃會顯示在這裡。',
+    'dashboard.empty.repairStatus': '目前沒有報修資料',
+    'dashboard.empty.recent': '目前沒有近期動態',
+    'dashboard.loading': '正在整理營運資料...',
+    'dashboard.unavailable': '暫時無法載入總覽資料',
+    'dashboard.view': '查看',
     'module.list': '資料清單',
     'module.fileList': '文件清單',
     'module.recordList': '記錄清單',
@@ -676,11 +762,53 @@ const i18n = {
     'common.needRole': 'Select at least one role',
     'common.needPermission': 'Select at least one permission',
     'dashboard.title': 'Overview',
-    'dashboard.desc': 'Review property assets, organization, performance, and maintenance data from one daily workspace.',
-    'dashboard.cgi': 'Master Data Modules',
-    'dashboard.docs': 'Document Modules',
-    'dashboard.records': 'Operational Records',
-    'dashboard.storage': 'Upload storage',
+    'dashboard.desc': 'See today\'s operational priorities and act on repairs, equipment, and management records.',
+    'dashboard.greeting.morning': 'Good morning, {name}',
+    'dashboard.greeting.afternoon': 'Good afternoon, {name}',
+    'dashboard.greeting.evening': 'Good evening, {name}',
+    'dashboard.summary.attention': '{count} items need your attention today.',
+    'dashboard.summary.clear': 'Operations look healthy. There are no outstanding alerts.',
+    'dashboard.quick.repair': 'New Repair',
+    'dashboard.quick.work': 'Add Work Record',
+    'dashboard.quick.document': 'Upload Asset Policy',
+    'dashboard.quick.devices': 'View Devices',
+    'dashboard.metric.pendingRepairs': 'Pending Repairs',
+    'dashboard.metric.pendingRepairsHint': 'Not yet completed or closed',
+    'dashboard.metric.overdueItems': 'Overdue Items',
+    'dashboard.metric.overdueItemsHint': 'Repairs, licenses, and rentals',
+    'dashboard.metric.abnormalDevices': 'Abnormal Devices',
+    'dashboard.metric.abnormalDevicesHint': 'Equipment status needs review',
+    'dashboard.metric.newDocuments': 'Files Added This Month',
+    'dashboard.metric.newDocumentsHint': 'Management files uploaded this month',
+    'dashboard.section.attention': 'Today\'s Focus',
+    'dashboard.section.attentionHint': 'Ordered by urgency and due date',
+    'dashboard.section.repairStatus': 'Repair Progress',
+    'dashboard.section.repairStatusHint': 'Current work order distribution',
+    'dashboard.section.recent': 'Recent Activity',
+    'dashboard.section.recentHint': 'Latest business updates across the system',
+    'dashboard.attention.repair_overdue': 'Repair overdue',
+    'dashboard.attention.repair_urgent': 'Urgent repair',
+    'dashboard.attention.license_expired': 'License expired',
+    'dashboard.attention.license_expiring': 'License expiring soon',
+    'dashboard.attention.equipment_rental_overdue': 'Equipment return overdue',
+    'dashboard.attention.space_rental_overdue': 'Space use overdue',
+    'dashboard.status.new': 'New / Accepted',
+    'dashboard.status.assigned': 'Assigned / Scheduled',
+    'dashboard.status.in_progress': 'In Progress',
+    'dashboard.status.waiting_parts': 'Waiting for Parts / Vendor',
+    'dashboard.status.completed': 'Completed',
+    'dashboard.activity.document': 'Document',
+    'dashboard.activity.repair': 'Repair',
+    'dashboard.activity.performance': 'Performance',
+    'dashboard.activity.work_record': 'Work Record',
+    'dashboard.activity.meta': '{user} · {time}',
+    'dashboard.empty.attention': 'Nothing needs attention right now',
+    'dashboard.empty.attentionHint': 'Repairs, licenses, and rentals needing action will appear here.',
+    'dashboard.empty.repairStatus': 'No repair data yet',
+    'dashboard.empty.recent': 'No recent activity yet',
+    'dashboard.loading': 'Preparing operational data...',
+    'dashboard.unavailable': 'The overview is temporarily unavailable',
+    'dashboard.view': 'View',
     'module.list': 'Data List',
     'module.fileList': 'File List',
     'module.recordList': 'Record List',
@@ -2872,6 +3000,8 @@ async function logout() {
   state.editing = null;
   state.data = {};
   state.recordSchemas = {};
+  state.dashboard = null;
+  state.dashboardLoading = false;
   render();
 }
 
@@ -2879,6 +3009,18 @@ async function loadRecordSchemas() {
   if (!state.token) return;
   const data = await requestJson('/api/module-records/schemas');
   state.recordSchemas = data.modules || {};
+}
+
+async function loadDashboard() {
+  state.dashboardLoading = true;
+  try {
+    state.dashboard = await requestJson('/api/dashboard');
+  } catch (error) {
+    state.dashboard = null;
+    state.error = error.message;
+  } finally {
+    state.dashboardLoading = false;
+  }
 }
 
 async function ensureDeps(module) {
@@ -2921,6 +3063,7 @@ async function openModule(key) {
   state.preview = null;
   state.error = '';
   if (key === 'dashboard') {
+    await loadDashboard();
     render();
     return;
   }
@@ -3137,21 +3280,286 @@ function bindLanguageSelect() {
   });
 }
 
-function renderDashboard() {
-  renderShell(`
-    <div class="section-head">
-      <div>
-        <h2>${escapeHtml(t('dashboard.title'))}</h2>
-        <p>${escapeHtml(t('dashboard.desc'))}</p>
-      </div>
+const DASHBOARD_LOCALES = {
+  'zh-TW': 'zh-TW',
+  'zh-CN': 'zh-CN',
+  en: 'en-US',
+};
+
+function dashboardDate(value, options = {}) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(DASHBOARD_LOCALES[state.currentLang] || 'zh-TW', {
+    timeZone: 'Asia/Taipei',
+    ...options,
+  }).format(date);
+}
+
+function dashboardGreeting(value) {
+  const date = new Date(value);
+  const hourPart = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Taipei',
+    hour: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(date).find((part) => part.type === 'hour');
+  const hour = Number(hourPart?.value || 0);
+  const key = hour < 12
+    ? 'dashboard.greeting.morning'
+    : hour < 18
+      ? 'dashboard.greeting.afternoon'
+      : 'dashboard.greeting.evening';
+  return formatText(key, { name: state.user || t('user.fallback') });
+}
+
+function dashboardNumber(value) {
+  return new Intl.NumberFormat(DASHBOARD_LOCALES[state.currentLang] || 'zh-TW').format(Number(value) || 0);
+}
+
+function renderDashboardEmpty(titleKey, hintKey = '') {
+  return `
+    <div class="dashboard-empty-state">
+      <span class="dashboard-health-mark" aria-hidden="true"></span>
+      <strong>${escapeHtml(t(titleKey))}</strong>
+      ${hintKey ? `<span>${escapeHtml(t(hintKey))}</span>` : ''}
     </div>
-    <div class="metric-grid">
-      <div class="metric"><span>${escapeHtml(t('dashboard.cgi'))}</span><strong>${Object.keys(cgiModules).length}</strong></div>
-      <div class="metric"><span>${escapeHtml(t('dashboard.docs'))}</span><strong>${Object.keys(documentModules).length}</strong></div>
-      <div class="metric"><span>${escapeHtml(t('dashboard.records'))}</span><strong>${Object.keys(state.recordSchemas).length}</strong></div>
-      <div class="metric"><span>${escapeHtml(t('dashboard.storage'))}</span><strong>storage</strong></div>
+  `;
+}
+
+function dashboardQuickActions(data) {
+  const sections = data.available_sections || {};
+  const actions = [];
+  if (sections.repairs?.create) {
+    actions.push({ labelKey: 'dashboard.quick.repair', route: sections.repairs.route, create: true, primary: true });
+  }
+  if (sections.work_records?.create) {
+    actions.push({ labelKey: 'dashboard.quick.work', route: sections.work_records.route, create: true });
+  }
+  if (sections.asset_documents?.create) {
+    actions.push({ labelKey: 'dashboard.quick.document', route: sections.asset_documents.route, create: true });
+  }
+  if (sections.devices) {
+    actions.push({ labelKey: 'dashboard.quick.devices', route: sections.devices.route });
+  }
+  return actions;
+}
+
+function renderDashboardKpis(data) {
+  const summary = data.summary || {};
+  const sections = data.available_sections || {};
+  const cards = [];
+  if (summary.pending_repairs !== null && summary.pending_repairs !== undefined) {
+    cards.push({
+      labelKey: 'dashboard.metric.pendingRepairs',
+      hintKey: 'dashboard.metric.pendingRepairsHint',
+      value: summary.pending_repairs,
+      tone: summary.pending_repairs ? 'blue' : 'green',
+      route: sections.repairs?.route,
+    });
+  }
+  if (summary.overdue_items !== null && summary.overdue_items !== undefined) {
+    cards.push({
+      labelKey: 'dashboard.metric.overdueItems',
+      hintKey: 'dashboard.metric.overdueItemsHint',
+      value: summary.overdue_items,
+      tone: summary.overdue_items ? 'red' : 'green',
+      anchor: 'dashboard-attention',
+    });
+  }
+  if (summary.abnormal_devices !== null && summary.abnormal_devices !== undefined) {
+    cards.push({
+      labelKey: 'dashboard.metric.abnormalDevices',
+      hintKey: 'dashboard.metric.abnormalDevicesHint',
+      value: summary.abnormal_devices,
+      tone: summary.abnormal_devices ? 'amber' : 'green',
+      route: sections.devices?.route,
+    });
+  }
+  if (summary.new_documents_this_month !== null && summary.new_documents_this_month !== undefined) {
+    cards.push({
+      labelKey: 'dashboard.metric.newDocuments',
+      hintKey: 'dashboard.metric.newDocumentsHint',
+      value: summary.new_documents_this_month,
+      tone: 'blue',
+      route: sections.documents?.route,
+    });
+  }
+  if (!cards.length) return '';
+  return `
+    <div class="dashboard-kpi-grid">
+      ${cards.map((card) => `
+        <button class="dashboard-kpi ${card.tone}" type="button"
+          ${card.route ? `data-dashboard-route="${escapeHtml(card.route)}"` : ''}
+          ${card.anchor ? `data-dashboard-anchor="${escapeHtml(card.anchor)}"` : ''}>
+          <span class="dashboard-kpi-line"></span>
+          <span class="dashboard-kpi-label">${escapeHtml(t(card.labelKey))}</span>
+          <strong>${dashboardNumber(card.value)}</strong>
+          <span class="dashboard-kpi-hint">${escapeHtml(t(card.hintKey))}</span>
+          <span class="dashboard-kpi-link">${escapeHtml(t('dashboard.view'))} &gt;</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderDashboardAttention(data) {
+  const items = data.attention_items || [];
+  return `
+    <section class="dashboard-tool" id="dashboard-attention">
+      <div class="dashboard-tool-head">
+        <div>
+          <h3>${escapeHtml(t('dashboard.section.attention'))}</h3>
+          <p>${escapeHtml(t('dashboard.section.attentionHint'))}</p>
+        </div>
+        ${items.length ? `<span class="dashboard-count">${dashboardNumber(data.summary?.attention_total || items.length)}</span>` : ''}
+      </div>
+      <div class="dashboard-attention-list">
+        ${items.length ? items.map((item) => `
+          <button class="dashboard-attention-row ${item.severity || 'warning'}" type="button" data-dashboard-route="${escapeHtml(item.route || '')}">
+            <span class="dashboard-attention-indicator" aria-hidden="true"></span>
+            <span class="dashboard-attention-content">
+              <span class="dashboard-attention-meta">
+                <span>${escapeHtml(t(`dashboard.attention.${item.kind}`))}</span>
+                ${item.date ? `<time>${escapeHtml(dashboardDate(item.date, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</time>` : ''}
+              </span>
+              <strong>${escapeHtml(item.title || '')}</strong>
+              ${item.detail ? `<small>${escapeHtml(item.detail)}</small>` : ''}
+            </span>
+            <span class="dashboard-row-arrow" aria-hidden="true">&gt;</span>
+          </button>
+        `).join('') : renderDashboardEmpty('dashboard.empty.attention', 'dashboard.empty.attentionHint')}
+      </div>
+    </section>
+  `;
+}
+
+function renderDashboardRepairStatus(data) {
+  const status = data.repair_status;
+  const rows = [
+    ['new', 'dashboard.status.new'],
+    ['assigned', 'dashboard.status.assigned'],
+    ['in_progress', 'dashboard.status.in_progress'],
+    ['waiting_parts', 'dashboard.status.waiting_parts'],
+    ['completed', 'dashboard.status.completed'],
+  ];
+  const total = status ? rows.reduce((sum, [key]) => sum + Number(status[key] || 0), 0) : 0;
+  return `
+    <section class="dashboard-tool dashboard-repair-progress">
+      <div class="dashboard-tool-head">
+        <div>
+          <h3>${escapeHtml(t('dashboard.section.repairStatus'))}</h3>
+          <p>${escapeHtml(t('dashboard.section.repairStatusHint'))}</p>
+        </div>
+      </div>
+      ${status && total ? `
+        <div class="dashboard-status-list">
+          ${rows.map(([key, labelKey]) => {
+            const count = Number(status[key] || 0);
+            const width = count ? Math.max(4, (count / total) * 100) : 0;
+            return `
+              <div class="dashboard-status-row ${key}">
+                <div><span>${escapeHtml(t(labelKey))}</span><strong>${dashboardNumber(count)}</strong></div>
+                <div class="dashboard-status-track"><span style="width: ${width}%"></span></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : renderDashboardEmpty('dashboard.empty.repairStatus')}
+    </section>
+  `;
+}
+
+function renderDashboardActivity(data) {
+  const items = data.recent_activity || [];
+  return `
+    <section class="dashboard-tool dashboard-recent">
+      <div class="dashboard-tool-head">
+        <div>
+          <h3>${escapeHtml(t('dashboard.section.recent'))}</h3>
+          <p>${escapeHtml(t('dashboard.section.recentHint'))}</p>
+        </div>
+      </div>
+      <div class="dashboard-activity-list">
+        ${items.length ? items.map((item) => {
+          const meta = formatText('dashboard.activity.meta', {
+            user: item.user || t('user.fallback'),
+            time: dashboardDate(item.occurred_at, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          });
+          const tag = item.route ? 'button' : 'div';
+          return `
+            <${tag} class="dashboard-activity-row" ${item.route ? `type="button" data-dashboard-route="${escapeHtml(item.route)}"` : ''}>
+              <span class="dashboard-activity-kind ${escapeHtml(item.kind || '')}">${escapeHtml(t(`dashboard.activity.${item.kind}`))}</span>
+              <span class="dashboard-activity-content">
+                <strong>${escapeHtml(item.title || '')}</strong>
+                <small>${escapeHtml(meta)}</small>
+              </span>
+              ${item.route ? '<span class="dashboard-row-arrow" aria-hidden="true">&gt;</span>' : ''}
+            </${tag}>
+          `;
+        }).join('') : renderDashboardEmpty('dashboard.empty.recent')}
+      </div>
+    </section>
+  `;
+}
+
+function bindDashboardControls() {
+  document.querySelectorAll('[data-dashboard-route]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const route = button.dataset.dashboardRoute;
+      if (!route) return;
+      try {
+        await openModule(route);
+        if (button.dataset.dashboardCreate === 'true') openDrawer('form');
+      } catch (error) {
+        setError(error.message);
+      }
+    });
+  });
+  document.querySelectorAll('[data-dashboard-anchor]').forEach((button) => {
+    button.addEventListener('click', () => document.getElementById(button.dataset.dashboardAnchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  });
+}
+
+function renderDashboard() {
+  if (state.dashboardLoading) {
+    renderShell(`<div class="dashboard-loading">${escapeHtml(t('dashboard.loading'))}</div>`);
+    return;
+  }
+  const data = state.dashboard;
+  if (!data) {
+    renderShell(`<div class="dashboard-loading">${escapeHtml(t('dashboard.unavailable'))}</div>`);
+    return;
+  }
+  const quickActions = dashboardQuickActions(data);
+  const attentionCount = Number(data.summary?.attention_total || 0);
+  renderShell(`
+    <div class="dashboard-page">
+      <section class="dashboard-welcome">
+        <div class="dashboard-welcome-copy">
+          <time>${escapeHtml(dashboardDate(data.generated_at, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }))}</time>
+          <h2>${escapeHtml(dashboardGreeting(data.generated_at))}</h2>
+          <p>${escapeHtml(attentionCount
+            ? formatText('dashboard.summary.attention', { count: dashboardNumber(attentionCount) })
+            : t('dashboard.summary.clear'))}</p>
+        </div>
+        ${quickActions.length ? `
+          <div class="dashboard-quick-actions">
+            ${quickActions.map((action) => `
+              <button class="btn ${action.primary ? 'primary' : ''}" type="button" data-dashboard-route="${escapeHtml(action.route)}" ${action.create ? 'data-dashboard-create="true"' : ''}>
+                ${escapeHtml(t(action.labelKey))}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </section>
+      ${renderDashboardKpis(data)}
+      <div class="dashboard-work-grid">
+        ${renderDashboardAttention(data)}
+        ${renderDashboardRepairStatus(data)}
+      </div>
+      ${renderDashboardActivity(data)}
     </div>
   `);
+  bindDashboardControls();
 }
 
 function fieldValue(field, item) {
@@ -4390,6 +4798,7 @@ async function bootstrap() {
     state.permissions = info.permissions || [];
     localStorage.setItem('teamwork_permissions', JSON.stringify(state.permissions));
     await loadRecordSchemas();
+    await loadDashboard();
     render();
   } catch (_error) {
     await logout();
