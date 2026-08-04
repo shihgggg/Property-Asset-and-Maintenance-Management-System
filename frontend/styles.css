@@ -632,6 +632,12 @@ table {
   min-width: 720px;
 }
 
+.data-table {
+  width: max(100%, var(--table-min-width));
+  min-width: var(--table-min-width);
+  table-layout: fixed;
+}
+
 th,
 td {
   padding: 12px 14px;
@@ -650,7 +656,8 @@ th {
 }
 
 .table-column-head {
-  min-width: 116px;
+  width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -796,6 +803,37 @@ td {
   flex-wrap: wrap;
   gap: 6px;
   min-width: 150px;
+}
+
+.audit-action {
+  display: inline-flex;
+  min-height: 25px;
+  align-items: center;
+  padding: 3px 8px;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #dbe2ea;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.audit-action.success {
+  color: #237804;
+  background: #f6ffed;
+  border-color: #b7eb8f;
+}
+
+.audit-action.active {
+  color: #0958d9;
+  background: #e6f4ff;
+  border-color: #91caff;
+}
+
+.audit-action.danger {
+  color: #cf1322;
+  background: #fff1f0;
+  border-color: #ffccc7;
 }
 
 .pagination-bar {

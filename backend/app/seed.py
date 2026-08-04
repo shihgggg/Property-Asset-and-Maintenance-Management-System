@@ -13,7 +13,7 @@ from .security import hash_password
 def _permissions_from_groups(groups: dict[str, list[str]]) -> list[str]:
     permission_groups = {
         "access": {
-            "view": ["PolicyManage:ListAll", "AccountManage:ListAll"],
+            "view": ["PolicyManage:ListAll", "AccountManage:ListAll", "AuditLogManage:ListAll"],
             "create": ["PolicyManage:CreatePolicy", "AccountManage:CreateAccount"],
             "update": ["PolicyManage:UpdatePolicy", "AccountManage:UpdateAccount"],
             "delete": ["PolicyManage:RemovePolicy", "AccountManage:RemoveAccount"],
@@ -99,6 +99,19 @@ def ensure_role_templates(db: Session) -> None:
             continue
         db.add(Policy(name=name, description=description, permissions_csv=",".join(permissions)))
         changed = True
+    if changed:
+        db.commit()
+
+    audit_permission = "AuditLogManage:ListAll"
+    for role_name in ["系统管理员", "物业主管"]:
+        role = db.query(Policy).filter(Policy.name == role_name).first()
+        if not role:
+            continue
+        existing = {item.strip() for item in role.permissions_csv.split(",") if item.strip()}
+        if audit_permission not in existing:
+            existing.add(audit_permission)
+            role.permissions_csv = ",".join(sorted(existing))
+            changed = True
     if changed:
         db.commit()
 

@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .audit import SERVICE_MODULE_KEYS, record_audit
 from .catalog import DOCUMENT_SERVICES
 from .database import BACKEND_ROOT, STORAGE_DIR, get_db
 from .models import (
@@ -215,10 +216,32 @@ async def handle_login(db: Session, request: Request) -> Any:
     action = params.get("action", "login")
 
     if action == "login":
-        account = db.query(Account).filter(Account.account == required(params, "account")).first()
+        requested_account = required(params, "account")
+        account = db.query(Account).filter(Account.account == requested_account).first()
         if not account or not account.enable or not verify_password(required(params, "password"), account.password_hash):
+            record_audit(
+                db,
+                None,
+                action="login_failed",
+                module_key="authentication",
+                target_type="account",
+                target_label=requested_account,
+                request=request,
+                actor_account=requested_account,
+                actor_name=requested_account,
+            )
             raise HTTPException(status_code=401, detail="Invalid account or password")
         session = create_session(db, account)
+        record_audit(
+            db,
+            account,
+            action="login",
+            module_key="authentication",
+            target_type="account",
+            target_id=account.id,
+            target_label=account.name,
+            request=request,
+        )
         return versioned(
             token=session.access_token,
             refresh_token=session.refresh_token,
@@ -271,6 +294,7 @@ async def handle_policy(db: Session, request: Request) -> Any:
         policy = Policy(name=required(params, "name"), description=optional(params, "description"), permissions_csv="")
         db.add(policy)
         commit(db)
+        record_audit(db, account, action="create", module_key="policies", target_type="policy", target_id=policy.id, target_label=policy.name, request=request)
         return versioned(new_policy=policy.id, policy_list=policies_payload(db)["policy_list"])
     if action == "update":
         policy = query_one(db, Policy, required_int(params, "id"))
@@ -279,6 +303,7 @@ async def handle_policy(db: Session, request: Request) -> Any:
         if "description" in params:
             policy.description = optional(params, "description")
         commit(db)
+        record_audit(db, account, action="update", module_key="policies", target_type="policy", target_id=policy.id, target_label=policy.name, request=request)
         return policies_payload(db)
     if action in {"add_permission", "remove_permission"}:
         policy = query_one(db, Policy, required_int(params, "id"))
@@ -290,14 +315,26 @@ async def handle_policy(db: Session, request: Request) -> Any:
             existing.difference_update(incoming)
         policy.permissions_csv = ",".join(sorted(existing))
         commit(db)
+        record_audit(
+            db,
+            account,
+            action="add_permission" if action == "add_permission" else "remove_permission",
+            module_key="policies",
+            target_type="policy",
+            target_id=policy.id,
+            target_label=policy.name,
+            request=request,
+        )
         return policies_payload(db)
     if action == "remove":
         policy = query_one(db, Policy, required_int(params, "id"))
+        target_id, target_label = policy.id, policy.name
         for account_item in db.query(Account).all():
             if policy in account_item.policies:
                 account_item.policies.remove(policy)
         db.delete(policy)
         commit(db)
+        record_audit(db, account, action="delete", module_key="policies", target_type="policy", target_id=target_id, target_label=target_label, request=request)
         return policies_payload(db)
     raise HTTPException(status_code=400, detail="Unsupported action")
 
@@ -335,6 +372,7 @@ async def handle_account(db: Session, request: Request) -> Any:
         new_account.policies.append(policy)
         db.add(new_account)
         commit(db)
+        record_audit(db, account, action="create", module_key="accounts", target_type="account", target_id=new_account.id, target_label=new_account.name, request=request)
         return versioned(new_account=new_account.id, account_list=accounts_payload(db)["account_list"])
     if action == "update":
         item = query_one(db, Account, required_int(params, "id"))
@@ -347,6 +385,7 @@ async def handle_account(db: Session, request: Request) -> Any:
         if "enable" in params:
             item.enable = truthy(params.get("enable"))
         commit(db)
+        record_audit(db, account, action="update", module_key="accounts", target_type="account", target_id=item.id, target_label=item.name, request=request)
         return accounts_payload(db)
     if action in {"add_policy", "remove_policy"}:
         item = query_one(db, Account, required_int(params, "id"))
@@ -356,11 +395,23 @@ async def handle_account(db: Session, request: Request) -> Any:
         if action == "remove_policy" and policy in item.policies:
             item.policies.remove(policy)
         commit(db)
+        record_audit(
+            db,
+            account,
+            action="assign_role" if action == "add_policy" else "remove_role",
+            module_key="accounts",
+            target_type="account",
+            target_id=item.id,
+            target_label=f"{item.name} / {policy.name}",
+            request=request,
+        )
         return accounts_payload(db)
     if action == "remove":
         item = query_one(db, Account, required_int(params, "id"))
+        target_id, target_label = item.id, item.name
         db.delete(item)
         commit(db)
+        record_audit(db, account, action="delete", module_key="accounts", target_type="account", target_id=target_id, target_label=target_label, request=request)
         return accounts_payload(db)
     raise HTTPException(status_code=400, detail="Unsupported action")
 
@@ -385,6 +436,7 @@ async def handle_simple(service_name: str, db: Session, request: Request) -> Any
         item = model(**values)
         db.add(item)
         commit(db)
+        record_audit(db, account, action="create", module_key=SERVICE_MODULE_KEYS[service_name], target_type=model.__name__, target_id=item.id, target_label=getattr(item, "name", ""), request=request)
         return versioned(new_id=item.id, **{config["list_key"]: list_payload(db, model, config["serializer"], config["list_key"])[config["list_key"]]})
     if action == "update":
         item = query_one(db, model, required_int(params, "id"))
@@ -392,11 +444,14 @@ async def handle_simple(service_name: str, db: Session, request: Request) -> Any
             if field in params:
                 setattr(item, field, optional(params, field))
         commit(db)
+        record_audit(db, account, action="update", module_key=SERVICE_MODULE_KEYS[service_name], target_type=model.__name__, target_id=item.id, target_label=getattr(item, "name", ""), request=request)
         return list_payload(db, model, config["serializer"], config["list_key"])
     if action == "remove":
         item = query_one(db, model, required_int(params, "id"))
+        target_id, target_label = item.id, getattr(item, "name", "")
         db.delete(item)
         commit(db)
+        record_audit(db, account, action="delete", module_key=SERVICE_MODULE_KEYS[service_name], target_type=model.__name__, target_id=target_id, target_label=target_label, request=request)
         return list_payload(db, model, config["serializer"], config["list_key"])
     raise HTTPException(status_code=400, detail="Unsupported action")
 
@@ -430,6 +485,7 @@ async def handle_space(db: Session, request: Request) -> Any:
         )
         db.add(item)
         commit(db)
+        record_audit(db, account, action="create", module_key="spaces", target_type="space", target_id=item.id, target_label=item.name, request=request)
         return versioned(new_id=item.id, space_list=spaces_payload(db)["space_list"])
     if action == "update":
         item = query_one(db, Space, required_int(params, "id"))
@@ -449,11 +505,14 @@ async def handle_space(db: Session, request: Request) -> Any:
             item.rent_price_info = optional(params, "rent_price_info")
         item.space_code = space_code(db, item.floor_id, item.type, item.short_code)
         commit(db)
+        record_audit(db, account, action="update", module_key="spaces", target_type="space", target_id=item.id, target_label=item.name, request=request)
         return spaces_payload(db)
     if action == "remove":
         item = query_one(db, Space, required_int(params, "id"))
+        target_id, target_label = item.id, item.name
         db.delete(item)
         commit(db)
+        record_audit(db, account, action="delete", module_key="spaces", target_type="space", target_id=target_id, target_label=target_label, request=request)
         return spaces_payload(db)
     raise HTTPException(status_code=400, detail="Unsupported action")
 
@@ -491,6 +550,7 @@ async def handle_device(db: Session, request: Request) -> Any:
         )
         db.add(item)
         commit(db)
+        record_audit(db, account, action="create", module_key="devices", target_type="device", target_id=item.id, target_label=item.device_name, request=request)
         return versioned(new_id=item.id, device_list=devices_payload(db)["device_list"])
     if action == "update":
         item = query_one(db, Device, required_int(params, "id"))
@@ -510,11 +570,14 @@ async def handle_device(db: Session, request: Request) -> Any:
             item.description = optional(params, "description")
         item.floor_id, item.short_code, item.device_code = device_codes(db, item.space_id, item.system_category_id, item.device_type, item.serial_number)
         commit(db)
+        record_audit(db, account, action="update", module_key="devices", target_type="device", target_id=item.id, target_label=item.device_name, request=request)
         return devices_payload(db)
     if action == "remove":
         item = query_one(db, Device, required_int(params, "id"))
+        target_id, target_label = item.id, item.device_name
         db.delete(item)
         commit(db)
+        record_audit(db, account, action="delete", module_key="devices", target_type="device", target_id=target_id, target_label=target_label, request=request)
         return devices_payload(db)
     raise HTTPException(status_code=400, detail="Unsupported action")
 
@@ -598,6 +661,7 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
         tag = DocumentTag(service_key=service_key, name=required(params, "name"))
         db.add(tag)
         commit(db)
+        record_audit(db, account, action="create_tag", module_key=service_key, target_type="tag", target_id=tag.id, target_label=tag.name, request=request)
         return versioned(new_id=tag.id, **{k: v for k, v in document_payload(db, config).items() if k != "version"})
     if action == "update_tag":
         tag = db.query(DocumentTag).filter(DocumentTag.service_key == service_key, DocumentTag.id == required_int(params, "id")).first()
@@ -605,16 +669,19 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
             raise HTTPException(status_code=404, detail="Tag not found")
         tag.name = required(params, "name")
         commit(db)
+        record_audit(db, account, action="update_tag", module_key=service_key, target_type="tag", target_id=tag.id, target_label=tag.name, request=request)
         return document_payload(db, config)
     if action == "remove_tag":
         tag_id = required_int(params, "id")
         tag = db.query(DocumentTag).filter(DocumentTag.service_key == service_key, DocumentTag.id == tag_id).first()
         if not tag:
             raise HTTPException(status_code=404, detail="Tag not found")
+        target_label = tag.name
         for item in db.query(ManagedDocument).filter(ManagedDocument.service_key == service_key, ManagedDocument.tag == tag_id).all():
             item.tag = 0
         db.delete(tag)
         commit(db)
+        record_audit(db, account, action="delete_tag", module_key=service_key, target_type="tag", target_id=tag_id, target_label=target_label, request=request)
         return document_payload(db, config)
     if action == "add":
         if not upload or not getattr(upload, "filename", ""):
@@ -632,6 +699,7 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
         db.flush()
         item.file_path = await save_upload(service_key, item.id, upload)
         commit(db)
+        record_audit(db, account, action="create", module_key=service_key, target_type="document", target_id=item.id, target_label=item.title, request=request)
         return versioned(new_id=item.id, **{k: v for k, v in document_payload(db, config).items() if k != "version"})
     if action == "update":
         item = db.query(ManagedDocument).filter(ManagedDocument.service_key == service_key, ManagedDocument.id == required_int(params, "id")).first()
@@ -648,19 +716,33 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
             item.upload_time = int(time.time())
         item.user = account.name
         commit(db)
+        record_audit(db, account, action="update", module_key=service_key, target_type="document", target_id=item.id, target_label=item.title, request=request)
         return document_payload(db, config)
     if action == "remove":
         item = db.query(ManagedDocument).filter(ManagedDocument.service_key == service_key, ManagedDocument.id == required_int(params, "id")).first()
         if not item:
             raise HTTPException(status_code=404, detail="Document not found")
+        target_id, target_label = item.id, item.title
         db.delete(item)
         commit(db)
+        record_audit(db, account, action="delete", module_key=service_key, target_type="document", target_id=target_id, target_label=target_label, request=request)
         return document_payload(db, config)
     if action == "get_file":
         relative = required(params, "file_path")
         target = (BACKEND_ROOT / relative).resolve()
         if not str(target).startswith(str(STORAGE_DIR.resolve())) or not target.exists():
             raise HTTPException(status_code=404, detail="File not found")
+        document = db.query(ManagedDocument).filter(ManagedDocument.service_key == service_key, ManagedDocument.file_path == relative).first()
+        record_audit(
+            db,
+            account,
+            action="preview" if params.get("audit_action") == "preview" else "download",
+            module_key=service_key,
+            target_type="document",
+            target_id=document.id if document else "",
+            target_label=document.title if document else target.name,
+            request=request,
+        )
         return FileResponse(target, filename=target.name)
 
     raise HTTPException(status_code=400, detail="Unsupported action")
@@ -683,4 +765,3 @@ async def cgi_dispatch(service_name: str, request: Request, db: Session = Depend
     if service_name in DOCUMENT_SERVICES:
         return await handle_document(service_name, db, request)
     raise HTTPException(status_code=404, detail="Unknown service")
-

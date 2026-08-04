@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from .audit import record_audit
 from .catalog import RECORD_MODULES
 from .database import BACKEND_ROOT, STORAGE_DIR, get_db
 from .models import ModuleRecord
@@ -54,6 +55,13 @@ def serialize(record: ModuleRecord) -> dict[str, Any]:
         "created_at": record.created_at.isoformat(),
         "updated_at": record.updated_at.isoformat(),
     }
+
+
+def record_label(data: dict[str, Any], record_id: int) -> str:
+    for key in ["request_no", "title", "subject", "device_name", "space_name", "certificate_name", "holder_name"]:
+        if data.get(key):
+            return str(data[key])
+    return f"#{record_id}"
 
 
 async def read_payload(request: Request) -> tuple[dict[str, Any], Any | None]:
@@ -123,6 +131,7 @@ async def create_record(module_key: str, request: Request, authorization: str | 
         record.file_path = await save_upload(module_key, record.id, upload)
     db.commit()
     db.refresh(record)
+    record_audit(db, account, action="create", module_key=module_key, target_type="module_record", target_id=record.id, target_label=record_label(data, record.id), request=request)
     return serialize(record)
 
 
@@ -142,24 +151,28 @@ async def update_record(module_key: str, record_id: int, request: Request, autho
         record.file_path = await save_upload(module_key, record.id, upload)
     db.commit()
     db.refresh(record)
+    record_audit(db, account, action="update", module_key=module_key, target_type="module_record", target_id=record.id, target_label=record_label(data, record.id), request=request)
     return serialize(record)
 
 
 @router.delete("/{module_key}/{record_id}")
-def delete_record(module_key: str, record_id: int, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
+def delete_record(module_key: str, record_id: int, request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     config = ensure_module(module_key)
     account = current_account(db, authorization)
     require_record_permission(account, config, "delete")
     record = db.query(ModuleRecord).filter(ModuleRecord.module_key == module_key, ModuleRecord.id == record_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Record not found")
+    data = json.loads(record.data_json or "{}")
+    target_label = record_label(data, record.id)
     db.delete(record)
     db.commit()
+    record_audit(db, account, action="delete", module_key=module_key, target_type="module_record", target_id=record_id, target_label=target_label, request=request)
     return {"ok": True}
 
 
 @router.get("/{module_key}/{record_id}/file")
-def download_record_file(module_key: str, record_id: int, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
+def download_record_file(module_key: str, record_id: int, request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     config = ensure_module(module_key)
     account = current_account(db, authorization)
     require_record_permission(account, config, "download")
@@ -169,4 +182,15 @@ def download_record_file(module_key: str, record_id: int, authorization: str | N
     target = (BACKEND_ROOT / record.file_path).resolve()
     if not str(target).startswith(str(STORAGE_DIR.resolve())) or not target.exists():
         raise HTTPException(status_code=404, detail="File not found")
+    data = json.loads(record.data_json or "{}")
+    record_audit(
+        db,
+        account,
+        action="preview" if request.query_params.get("audit_action") == "preview" else "download",
+        module_key=module_key,
+        target_type="module_record",
+        target_id=record.id,
+        target_label=record_label(data, record.id),
+        request=request,
+    )
     return FileResponse(target, filename=target.name)

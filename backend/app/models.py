@@ -155,3 +155,16 @@ class ModuleRecord(Base):
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    id = Column(Integer, primary_key=True, index=True)
+    actor_account = Column(String(255), nullable=False, default="", index=True)
+    actor_name = Column(String(255), nullable=False, default="")
+    action = Column(String(64), nullable=False, index=True)
+    module_key = Column(String(80), nullable=False, index=True)
+    target_type = Column(String(80), nullable=False, default="")
+    target_id = Column(String(80), nullable=False, default="")
+    target_label = Column(String(255), nullable=False, default="")
+    ip_address = Column(String(64), nullable=False, default="")
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)

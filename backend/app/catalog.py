@@ -262,5 +262,6 @@ ALL_PERMISSIONS = sorted(
         "CRMPManage:ListAll", "CRMPManage:CreateTag", "CRMPManage:UpdateTag", "CRMPManage:RemoveTag", "CRMPManage:AddPlan", "CRMPManage:UpdatePlan", "CRMPManage:RemovePlan", "CRMPManage:DownloadPlan",
         "LTMPManage:ListAll", "LTMPManage:CreateTag", "LTMPManage:UpdateTag", "LTMPManage:RemoveTag", "LTMPManage:AddPlan", "LTMPManage:UpdatePlan", "LTMPManage:RemovePlan", "LTMPManage:DownloadPlan",
         "ModuleRecords:ListAll", "ModuleRecords:Create", "ModuleRecords:Update", "ModuleRecords:Remove", "ModuleRecords:Download",
+        "AuditLogManage:ListAll",
     }
 )

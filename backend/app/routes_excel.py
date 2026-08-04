@@ -4,7 +4,7 @@ from datetime import date, datetime
 from io import BytesIO
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
@@ -12,6 +12,7 @@ from openpyxl.utils import get_column_letter
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from .audit import record_audit
 from .database import get_db
 from .security import account_from_token, bearer_token
 
@@ -33,8 +34,8 @@ class ExcelExportPayload(BaseModel):
     rows: list[dict[str, object]] = []
 
 
-def require_login(authorization: str | None, db: Session) -> None:
-    account_from_token(db, bearer_token(authorization))
+def require_login(authorization: str | None, db: Session):
+    return account_from_token(db, bearer_token(authorization))
 
 
 def normalize_header(value: object) -> str:
@@ -70,8 +71,8 @@ def json_value(value: object) -> str:
 
 
 @router.post("/export")
-def export_excel(payload: ExcelExportPayload, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    require_login(authorization, db)
+def export_excel(payload: ExcelExportPayload, request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
+    account = require_login(authorization, db)
     if not payload.columns:
         raise HTTPException(status_code=400, detail="Missing columns")
 
@@ -102,12 +103,13 @@ def export_excel(payload: ExcelExportPayload, authorization: str | None = Header
 
     filename = payload.filename if payload.filename.lower().endswith(".xlsx") else f"{payload.filename}.xlsx"
     disposition = f"attachment; filename*=UTF-8''{quote(filename)}"
+    record_audit(db, account, action="export", module_key="excel", target_type="workbook", target_label=filename, request=request)
     return StreamingResponse(output, media_type=XLSX_MEDIA_TYPE, headers={"Content-Disposition": disposition})
 
 
 @router.post("/read")
-async def read_excel(file: UploadFile = File(...), authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    require_login(authorization, db)
+async def read_excel(request: Request, file: UploadFile = File(...), authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
+    account = require_login(authorization, db)
     if not (file.filename or "").lower().endswith(".xlsx"):
         raise HTTPException(status_code=400, detail="Only .xlsx files are supported")
 
@@ -131,4 +133,5 @@ async def read_excel(file: UploadFile = File(...), authorization: str | None = H
                 item[header] = raw[index] if index < len(raw) else ""
         items.append(item)
 
+    record_audit(db, account, action="import", module_key="excel", target_type="workbook", target_label=file.filename or "", request=request)
     return {"headers": headers, "rows": items}

@@ -180,6 +180,7 @@ const i18n = {
     'module.recordList': '记录清单',
     'module.policies': '角色管理',
     'module.accounts': '账号管理',
+    'module.auditLogs': '操作记录',
     'module.floors': '楼层管理',
     'module.spaceTypes': '空间类型管理',
     'module.spaces': '空间管理',
@@ -194,6 +195,33 @@ const i18n = {
     'module.repairList': '报修工单清单',
     'module.desc.policies': '管理角色模板及各模块的操作权限。',
     'module.desc.accounts': '建立、停用账号，并为使用者指派角色。',
+    'module.desc.auditLogs': '查看账号在系统中的新增、编辑、删除、文件存取与登入记录。',
+    'audit.list': '操作记录清单',
+    'audit.time': '操作时间',
+    'audit.actor': '操作人员',
+    'audit.action': '动作',
+    'audit.module': '功能',
+    'audit.target': '操作对象',
+    'audit.ip': '来源 IP',
+    'audit.action.login': '登入系统',
+    'audit.action.logout': '登出系统',
+    'audit.action.login_failed': '登入失败',
+    'audit.action.create': '新增资料',
+    'audit.action.update': '编辑资料',
+    'audit.action.delete': '删除资料',
+    'audit.action.add_permission': '新增权限',
+    'audit.action.remove_permission': '移除权限',
+    'audit.action.assign_role': '指派角色',
+    'audit.action.remove_role': '移除角色',
+    'audit.action.create_tag': '新增标签',
+    'audit.action.update_tag': '编辑标签',
+    'audit.action.delete_tag': '删除标签',
+    'audit.action.preview': '在线预览',
+    'audit.action.download': '下载文件',
+    'audit.action.export': '汇出 Excel',
+    'audit.action.import': '读取汇入 Excel',
+    'audit.module.authentication': '登入与验证',
+    'audit.module.excel': 'Excel 汇入汇出',
     'module.desc.floors': '管理社区楼层名称、简码及说明，供空间资料使用。',
     'module.desc.spaceTypes': '定义空间用途类型，供空间建档与分类使用。',
     'module.desc.spaces': '管理社区空间、所属楼层、用途类型与租赁信息。',
@@ -497,6 +525,7 @@ const i18n = {
     'module.recordList': '記錄清單',
     'module.policies': '角色管理',
     'module.accounts': '帳號管理',
+    'module.auditLogs': '操作記錄',
     'module.floors': '樓層管理',
     'module.spaceTypes': '空間類型管理',
     'module.spaces': '空間管理',
@@ -511,6 +540,33 @@ const i18n = {
     'module.repairList': '報修工單清單',
     'module.desc.policies': '管理角色範本及各模組的操作權限。',
     'module.desc.accounts': '建立、停用帳號，並為使用者指派角色。',
+    'module.desc.auditLogs': '查看帳號在系統中的新增、編輯、刪除、文件存取與登入記錄。',
+    'audit.list': '操作記錄清單',
+    'audit.time': '操作時間',
+    'audit.actor': '操作人員',
+    'audit.action': '動作',
+    'audit.module': '功能',
+    'audit.target': '操作對象',
+    'audit.ip': '來源 IP',
+    'audit.action.login': '登入系統',
+    'audit.action.logout': '登出系統',
+    'audit.action.login_failed': '登入失敗',
+    'audit.action.create': '新增資料',
+    'audit.action.update': '編輯資料',
+    'audit.action.delete': '刪除資料',
+    'audit.action.add_permission': '新增權限',
+    'audit.action.remove_permission': '移除權限',
+    'audit.action.assign_role': '指派角色',
+    'audit.action.remove_role': '移除角色',
+    'audit.action.create_tag': '新增標籤',
+    'audit.action.update_tag': '編輯標籤',
+    'audit.action.delete_tag': '刪除標籤',
+    'audit.action.preview': '線上預覽',
+    'audit.action.download': '下載文件',
+    'audit.action.export': '匯出 Excel',
+    'audit.action.import': '讀取匯入 Excel',
+    'audit.module.authentication': '登入與驗證',
+    'audit.module.excel': 'Excel 匯入匯出',
     'module.desc.floors': '管理社區樓層名稱、簡碼及說明，供空間資料使用。',
     'module.desc.spaceTypes': '定義空間用途類型，供空間建檔與分類使用。',
     'module.desc.spaces': '管理社區空間、所屬樓層、用途類型與租賃資訊。',
@@ -814,6 +870,7 @@ const i18n = {
     'module.recordList': 'Record List',
     'module.policies': 'Role Management',
     'module.accounts': 'Account Management',
+    'module.auditLogs': 'Activity Log',
     'module.floors': 'Floor Management',
     'module.spaceTypes': 'Space Type Management',
     'module.spaces': 'Space Management',
@@ -828,6 +885,33 @@ const i18n = {
     'module.repairList': 'Repair Work Orders',
     'module.desc.policies': 'Manage role templates and the actions each role can perform.',
     'module.desc.accounts': 'Create or disable accounts and assign roles to users.',
+    'module.desc.auditLogs': 'Review account sign-ins, data changes, file access, and other traceable system activity.',
+    'audit.list': 'Activity Log',
+    'audit.time': 'Time',
+    'audit.actor': 'User',
+    'audit.action': 'Action',
+    'audit.module': 'Area',
+    'audit.target': 'Target',
+    'audit.ip': 'Source IP',
+    'audit.action.login': 'Signed In',
+    'audit.action.logout': 'Signed Out',
+    'audit.action.login_failed': 'Sign-in Failed',
+    'audit.action.create': 'Created Data',
+    'audit.action.update': 'Edited Data',
+    'audit.action.delete': 'Deleted Data',
+    'audit.action.add_permission': 'Added Permission',
+    'audit.action.remove_permission': 'Removed Permission',
+    'audit.action.assign_role': 'Assigned Role',
+    'audit.action.remove_role': 'Removed Role',
+    'audit.action.create_tag': 'Created Tag',
+    'audit.action.update_tag': 'Edited Tag',
+    'audit.action.delete_tag': 'Deleted Tag',
+    'audit.action.preview': 'Previewed File',
+    'audit.action.download': 'Downloaded File',
+    'audit.action.export': 'Exported Excel',
+    'audit.action.import': 'Read Import Excel',
+    'audit.module.authentication': 'Sign-in & Authentication',
+    'audit.module.excel': 'Excel Import / Export',
     'module.desc.floors': 'Manage floor names, codes, and notes used by space records.',
     'module.desc.spaceTypes': 'Define usage types for classifying and creating spaces.',
     'module.desc.spaces': 'Manage community spaces, floors, usage types, and rental information.',
@@ -1157,6 +1241,7 @@ const GROUP_KEYS = {
 };
 
 const GROUP_ORDER = Object.keys(GROUP_KEYS);
+const AUDIT_PAGE_KEY = 'auditLogs';
 
 const cgiModules = {
   policies: {
@@ -1410,7 +1495,7 @@ const permissionGroups = [
     key: 'access',
     labelKey: 'permission.group.access',
     actions: {
-      view: ['PolicyManage:ListAll', 'AccountManage:ListAll'],
+      view: ['PolicyManage:ListAll', 'AccountManage:ListAll', 'AuditLogManage:ListAll'],
       create: ['PolicyManage:CreatePolicy', 'AccountManage:CreateAccount'],
       update: ['PolicyManage:UpdatePolicy', 'AccountManage:UpdateAccount'],
       delete: ['PolicyManage:RemovePolicy', 'AccountManage:RemoveAccount'],
@@ -2014,6 +2099,7 @@ function dateFromSeconds(value) {
 }
 
 function getModuleExportColumns(key) {
+  if (key === AUDIT_PAGE_KEY) return auditLogTableColumns();
   if (key === 'policies') {
     return [
       simpleColumn('id', 'common.id'),
@@ -2185,6 +2271,9 @@ function flattenedValues(value) {
 
 function searchableRowText(key, row) {
   const values = flattenedValues(row);
+  if (key === AUDIT_PAGE_KEY) {
+    values.push(auditActionLabel(row.action), auditModuleLabel(row.module_key), auditActorLabel(row), auditTargetLabel(row));
+  }
   if (key === 'policies') {
     values.push(summarizeRole(row.permissions || []), (row.permissions || []).join(', '));
   }
@@ -2272,6 +2361,55 @@ function documentTableColumns(key) {
   ];
 }
 
+function auditActionLabel(action) {
+  return t(`audit.action.${action}`);
+}
+
+function auditModuleLabel(moduleKey) {
+  const labelKeys = {
+    authentication: 'audit.module.authentication',
+    excel: 'audit.module.excel',
+    asset_regulation: 'module.assetRegulations',
+    maintenance_regulation: 'module.maintenanceRegulations',
+    contractor_regulation: 'module.contractorRegulations',
+    crmp: 'module.crmp',
+    ltmp: 'module.ltmp',
+    maintenance_requests: 'module.maintenanceRegulations',
+  };
+  if (labelKeys[moduleKey]) return t(labelKeys[moduleKey]);
+  if (cgiModules[moduleKey]) return t(cgiModules[moduleKey].titleKey);
+  if (state.recordSchemas[moduleKey]) return trRaw(state.recordSchemas[moduleKey].title || moduleKey);
+  return moduleKey || '';
+}
+
+function auditActorLabel(row) {
+  const name = row.actor_name || row.actor_account || '';
+  if (row.actor_account && row.actor_account !== name) return `${name} (${row.actor_account})`;
+  return name;
+}
+
+function auditTargetLabel(row) {
+  const label = row.target_label || '';
+  if (!row.target_id) return label;
+  return label ? `${label} (#${row.target_id})` : `#${row.target_id}`;
+}
+
+function auditTimeLabel(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? displayValue(value) : date.toLocaleString(tableLocale());
+}
+
+function auditLogTableColumns() {
+  return [
+    { key: 'created_at', labelKey: 'audit.time', type: 'date', width: 190, value: (row) => auditTimeLabel(row.created_at), sortValue: (row) => row.created_at },
+    { key: 'actor', labelKey: 'audit.actor', type: 'text', width: 190, value: auditActorLabel },
+    { key: 'action', labelKey: 'audit.action', type: 'text', width: 154, value: (row) => auditActionLabel(row.action) },
+    { key: 'module_key', labelKey: 'audit.module', type: 'text', width: 190, value: (row) => auditModuleLabel(row.module_key) },
+    { key: 'target', labelKey: 'audit.target', type: 'text', width: 280, value: auditTargetLabel },
+    { key: 'ip_address', labelKey: 'audit.ip', type: 'text', width: 150, value: (row) => row.ip_address || '' },
+  ];
+}
+
 function recordTableColumns(key) {
   const schema = state.recordSchemas[key];
   if (!schema) return [];
@@ -2289,6 +2427,7 @@ function recordTableColumns(key) {
 }
 
 function getModuleTableColumns(key) {
+  if (key === AUDIT_PAGE_KEY) return auditLogTableColumns();
   if (key === 'policies') return policyTableColumns();
   if (cgiModules[key]) return cgiTableColumns(key);
   if (isRepairModule(key)) return repairTableColumns();
@@ -2430,6 +2569,7 @@ function hasPermission(permission) {
 }
 
 function canImportModule(key) {
+  if (key === AUDIT_PAGE_KEY) return false;
   if (key === 'policies') return hasPermission('PolicyManage:CreatePolicy') || hasPermission('PolicyManage:UpdatePolicy');
   if (key === 'accounts') return hasPermission('AccountManage:CreateAccount') || hasPermission('AccountManage:UpdateAccount');
   const permissionPairs = {
@@ -2513,6 +2653,29 @@ function renderTableHeader(key, columns = getModuleTableColumns(key)) {
   }).join('');
 }
 
+function tableColumnWidth(column) {
+  if (column.width) return column.width;
+  if (column.key === 'id') return 86;
+  if (column.key === 'file_name') return 210;
+  if (['description', 'content', 'permissions'].includes(column.key)) return 260;
+  if (column.type === 'date') return 176;
+  if (column.type === 'number') return 116;
+  if (column.type === 'boolean') return 120;
+  return 180;
+}
+
+function renderStableTableStart(key, includeActions = true, columns = getModuleTableColumns(key)) {
+  const widths = columns.map(tableColumnWidth);
+  if (includeActions) widths.push(190);
+  const minWidth = widths.reduce((sum, width) => sum + width, 0);
+  return `
+    <table class="data-table" style="--table-min-width: ${minWidth}px">
+      <colgroup>
+        ${widths.map((width) => `<col style="width: ${width}px" />`).join('')}
+      </colgroup>
+  `;
+}
+
 function paginationPageNumbers(page, totalPages) {
   const first = Math.max(1, Math.min(page - 2, totalPages - 4));
   const last = Math.min(totalPages, Math.max(page + 2, 5));
@@ -2574,8 +2737,10 @@ function renderListToolbar(key, filteredCount, totalCount) {
       ` : ''}
       <div class="actions">
         <button class="btn" type="button" data-list-clear="${escapeHtml(key)}">${escapeHtml(t('action.clearSearch'))}</button>
-        <button class="btn" type="button" data-list-template="${escapeHtml(key)}">${escapeHtml(t('action.downloadTemplate'))}</button>
-        <button class="btn" type="button" data-list-import="${escapeHtml(key)}" ${canImportModule(key) ? '' : 'disabled'}>${escapeHtml(t('action.importCsv'))}</button>
+        ${key === AUDIT_PAGE_KEY ? '' : `
+          <button class="btn" type="button" data-list-template="${escapeHtml(key)}">${escapeHtml(t('action.downloadTemplate'))}</button>
+          <button class="btn" type="button" data-list-import="${escapeHtml(key)}" ${canImportModule(key) ? '' : 'disabled'}>${escapeHtml(t('action.importCsv'))}</button>
+        `}
         <button class="btn" type="button" data-list-export="${escapeHtml(key)}">${escapeHtml(t('action.exportCsv'))}</button>
       </div>
     </div>
@@ -2985,6 +3150,13 @@ async function login(account, password) {
 }
 
 async function logout() {
+  if (state.token) {
+    try {
+      await requestJson('/api/audit-logs/logout', { method: 'POST' });
+    } catch (_error) {
+      // Logging out must still succeed if audit logging is unavailable.
+    }
+  }
   releasePreview();
   localStorage.removeItem('teamwork_token');
   localStorage.removeItem('teamwork_refresh');
@@ -3021,6 +3193,15 @@ async function loadDashboard() {
   } finally {
     state.dashboardLoading = false;
   }
+}
+
+function canViewAuditLogs() {
+  return hasPermission('AuditLogManage:ListAll') || hasPermission('PolicyManage:ListAll');
+}
+
+async function loadAuditLogs() {
+  const data = await requestJson('/api/audit-logs');
+  state.data[AUDIT_PAGE_KEY] = data.audit_logs || [];
 }
 
 async function ensureDeps(module) {
@@ -3067,7 +3248,9 @@ async function openModule(key) {
     render();
     return;
   }
-  if (cgiModules[key]) {
+  if (key === AUDIT_PAGE_KEY) {
+    await loadAuditLogs();
+  } else if (cgiModules[key]) {
     await ensureDeps(cgiModules[key]);
     await loadCgiModule(key);
   } else if (isRepairModule(key)) {
@@ -3096,6 +3279,7 @@ function closeDrawer() {
 
 function moduleTitle(key) {
   if (key === 'dashboard') return t('dashboard.title');
+  if (key === AUDIT_PAGE_KEY) return t('module.auditLogs');
   if (cgiModules[key]) return t(cgiModules[key].titleKey);
   if (isRepairModule(key)) return t(repairModule.titleKey);
   if (documentModules[key]) return t(documentModules[key].titleKey);
@@ -3110,6 +3294,7 @@ function recordGroupKey(groupName) {
 }
 
 function moduleGroupKey(key) {
+  if (key === AUDIT_PAGE_KEY) return 'access';
   if (cgiModules[key]) return cgiModules[key].group;
   if (isRepairModule(key)) return repairModule.group;
   if (documentModules[key]) return documentModules[key].group;
@@ -3139,6 +3324,7 @@ function toggleNavGroup(group) {
 function navGroups() {
   const groups = Object.fromEntries(GROUP_ORDER.map((group) => [group, []]));
   Object.entries(cgiModules).forEach(([key, module]) => groups[module.group].push([key, t(module.titleKey)]));
+  if (canViewAuditLogs()) groups.access.push([AUDIT_PAGE_KEY, t('module.auditLogs')]);
   groups[repairModule.group].push([REPAIR_PAGE_KEY, t(repairModule.titleKey)]);
   Object.entries(documentModules).forEach(([key, module]) => groups[module.group].push([key, t(module.titleKey)]));
   Object.entries(state.recordSchemas).forEach(([key, module]) => {
@@ -3640,7 +3826,7 @@ function renderTable(key, rows, columns, kind, emptyKey = 'common.emptyData') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   return `
     <div class="table-wrap">
-      <table>
+      ${renderStableTableStart(key)}
         <thead>
           <tr>
             ${renderTableHeader(key)}
@@ -3663,6 +3849,59 @@ function renderTable(key, rows, columns, kind, emptyKey = 'common.emptyData') {
       </table>
     </div>
   `;
+}
+
+function auditActionClass(action) {
+  if (['delete', 'delete_tag', 'login_failed'].includes(action)) return 'danger';
+  if (['create', 'create_tag', 'assign_role', 'login'].includes(action)) return 'success';
+  if (['update', 'update_tag', 'add_permission', 'remove_permission', 'remove_role'].includes(action)) return 'active';
+  return 'neutral';
+}
+
+function renderAuditLogTable(rows, emptyKey = 'common.emptyData') {
+  if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
+  const columns = auditLogTableColumns();
+  return `
+    <div class="table-wrap audit-table-wrap">
+      ${renderStableTableStart(AUDIT_PAGE_KEY, false, columns)}
+        <thead>
+          <tr>${renderTableHeader(AUDIT_PAGE_KEY, columns)}</tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td>${escapeHtml(auditTimeLabel(row.created_at))}</td>
+              <td><strong>${escapeHtml(auditActorLabel(row))}</strong></td>
+              <td><span class="audit-action ${auditActionClass(row.action)}">${escapeHtml(auditActionLabel(row.action))}</span></td>
+              <td>${escapeHtml(auditModuleLabel(row.module_key))}</td>
+              <td>${escapeHtml(auditTargetLabel(row))}</td>
+              <td>${escapeHtml(row.ip_address || '')}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderAuditLogs() {
+  const rows = state.data[AUDIT_PAGE_KEY] || [];
+  const view = tableViewForModule(AUDIT_PAGE_KEY);
+  renderShell(`
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(t('module.auditLogs'))}</h2>
+        <p>${escapeHtml(t('module.desc.auditLogs'))}</p>
+      </div>
+    </div>
+    <section class="panel">
+      <div class="panel-title">${escapeHtml(t('audit.list'))}</div>
+      ${renderListToolbar(AUDIT_PAGE_KEY, view.total, rows.length)}
+      ${renderAuditLogTable(view.pageRows, rows.length ? 'common.noResults' : 'common.emptyData')}
+      ${renderPagination(AUDIT_PAGE_KEY, view)}
+    </section>
+  `);
+  bindListToolbar(AUDIT_PAGE_KEY);
 }
 
 function renderCgiModule(key) {
@@ -3766,7 +4005,7 @@ function renderPolicyTable(key, rows, emptyKey = 'common.emptyData') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   return `
     <div class="table-wrap">
-      <table>
+      ${renderStableTableStart(key)}
         <thead>
           <tr>
             ${renderTableHeader(key)}
@@ -4068,7 +4307,7 @@ function renderRepairTable(rows, emptyKey = 'repair.empty') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   return `
     <div class="table-wrap repair-table">
-      <table>
+      ${renderStableTableStart(REPAIR_PAGE_KEY)}
         <thead>
           <tr>
             ${renderTableHeader(REPAIR_PAGE_KEY)}
@@ -4254,7 +4493,7 @@ function bindRepairModule() {
   document.querySelectorAll('[data-repair-preview]').forEach((button) => {
     button.addEventListener('click', async () => {
       await openPreview({
-        url: `/api/module-records/${REPAIR_RECORD_KEY}/${button.dataset.repairPreview}/file`,
+        url: `/api/module-records/${REPAIR_RECORD_KEY}/${button.dataset.repairPreview}/file?audit_action=preview`,
         filename: button.dataset.filename || `${REPAIR_PAGE_KEY}-${button.dataset.repairPreview}`,
       });
     });
@@ -4262,7 +4501,7 @@ function bindRepairModule() {
   document.querySelectorAll('[data-repair-download]').forEach((button) => {
     button.addEventListener('click', async () => {
       try {
-        const blob = await requestJson(`/api/module-records/${REPAIR_RECORD_KEY}/${button.dataset.repairDownload}/file`, { method: 'GET' });
+        const blob = await requestJson(`/api/module-records/${REPAIR_RECORD_KEY}/${button.dataset.repairDownload}/file?audit_action=download`, { method: 'GET' });
         downloadBlob(blob, button.dataset.filename || `${REPAIR_PAGE_KEY}-${button.dataset.repairDownload}`);
       } catch (error) {
         setError(error.message);
@@ -4345,7 +4584,7 @@ function renderDocumentTable(key, rows, tags, emptyKey = 'common.emptyFile') {
   const tagName = (id) => tags.find((tag) => String(tag.id) === String(id))?.name || '';
   return `
     <div class="table-wrap">
-      <table>
+      ${renderStableTableStart(key)}
         <thead>
           <tr>
             ${renderTableHeader(key)}
@@ -4431,7 +4670,7 @@ function bindDocumentModule(key) {
   document.querySelectorAll('[data-preview-document]').forEach((button) => {
     button.addEventListener('click', async () => {
       await openPreview({
-        url: cgiUrl(module.service, { action: 'get_file', file_path: button.dataset.path }),
+        url: cgiUrl(module.service, { action: 'get_file', file_path: button.dataset.path, audit_action: 'preview' }),
         filename: button.dataset.filename || button.dataset.path.split('/').pop(),
         path: button.dataset.path,
       });
@@ -4440,7 +4679,7 @@ function bindDocumentModule(key) {
   document.querySelectorAll('[data-download]').forEach((button) => {
     button.addEventListener('click', async () => {
       try {
-        const blob = await requestJson(cgiUrl(module.service, { action: 'get_file', file_path: button.dataset.path }), { method: 'GET' });
+        const blob = await requestJson(cgiUrl(module.service, { action: 'get_file', file_path: button.dataset.path, audit_action: 'download' }), { method: 'GET' });
         downloadBlob(blob, button.dataset.path.split('/').pop());
       } catch (error) {
         setError(error.message);
@@ -4505,7 +4744,7 @@ function renderRecordTable(key, rows, schema, emptyKey = 'common.emptyRecord') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   return `
     <div class="table-wrap">
-      <table>
+      ${renderStableTableStart(key)}
         <thead>
           <tr>
             ${renderTableHeader(key)}
@@ -4571,7 +4810,7 @@ function bindRecordModule(key) {
   document.querySelectorAll('[data-record-preview]').forEach((button) => {
     button.addEventListener('click', async () => {
       await openPreview({
-        url: `/api/module-records/${key}/${button.dataset.recordPreview}/file`,
+        url: `/api/module-records/${key}/${button.dataset.recordPreview}/file?audit_action=preview`,
         filename: button.dataset.filename || `${key}-${button.dataset.recordPreview}`,
       });
     });
@@ -4579,7 +4818,7 @@ function bindRecordModule(key) {
   document.querySelectorAll('[data-record-download]').forEach((button) => {
     button.addEventListener('click', async () => {
       try {
-        const blob = await requestJson(`/api/module-records/${key}/${button.dataset.recordDownload}/file`, { method: 'GET' });
+        const blob = await requestJson(`/api/module-records/${key}/${button.dataset.recordDownload}/file?audit_action=download`, { method: 'GET' });
         downloadBlob(blob, button.dataset.filename || `${key}-${button.dataset.recordDownload}`);
       } catch (error) {
         setError(error.message);
@@ -4766,6 +5005,10 @@ function render() {
   }
   if (state.active === 'dashboard') {
     renderDashboard();
+    return;
+  }
+  if (state.active === AUDIT_PAGE_KEY) {
+    renderAuditLogs();
     return;
   }
   if (cgiModules[state.active]) {
