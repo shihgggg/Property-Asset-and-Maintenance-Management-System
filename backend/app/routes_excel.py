@@ -116,14 +116,17 @@ async def read_excel(request: Request, file: UploadFile = File(...), authorizati
     content = await file.read()
     workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
     sheet = workbook.active
-    rows = list(sheet.iter_rows(values_only=True))
-    if not rows:
+    row_iterator = sheet.iter_rows(values_only=True)
+    first_row = next(row_iterator, None)
+    if first_row is None:
         return {"headers": [], "rows": []}
 
-    headers = [json_value(value) for value in rows[0]]
+    headers = [json_value(value) for value in first_row]
     normalized_headers = [normalize_header(value) for value in headers]
     items: list[dict[str, object]] = []
-    for values in rows[1:]:
+    for row_number, values in enumerate(row_iterator, start=2):
+        if row_number > 20_001:
+            raise HTTPException(status_code=413, detail="Workbook exceeds the 20,000-row import limit")
         raw = [json_value(value) for value in values]
         if not any(str(value).strip() for value in raw):
             continue
@@ -133,5 +136,5 @@ async def read_excel(request: Request, file: UploadFile = File(...), authorizati
                 item[header] = raw[index] if index < len(raw) else ""
         items.append(item)
 
-    record_audit(db, account, action="import", module_key="excel", target_type="workbook", target_label=file.filename or "", request=request)
+    record_audit(db, account, action="import_validate", module_key="excel", target_type="workbook", target_label=file.filename or "", request=request)
     return {"headers": headers, "rows": items}

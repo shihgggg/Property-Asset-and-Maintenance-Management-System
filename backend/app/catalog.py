@@ -263,5 +263,6 @@ ALL_PERMISSIONS = sorted(
         "LTMPManage:ListAll", "LTMPManage:CreateTag", "LTMPManage:UpdateTag", "LTMPManage:RemoveTag", "LTMPManage:AddPlan", "LTMPManage:UpdatePlan", "LTMPManage:RemovePlan", "LTMPManage:DownloadPlan",
         "ModuleRecords:ListAll", "ModuleRecords:Create", "ModuleRecords:Update", "ModuleRecords:Remove", "ModuleRecords:Download",
         "AuditLogManage:ListAll",
+        "IntegrationManage:ListAll", "IntegrationManage:RotateKey", "DeviceManage:ConfigureMonitoring",
     }
 )

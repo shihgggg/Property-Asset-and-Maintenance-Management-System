@@ -127,7 +127,7 @@ class DashboardTestCase(unittest.TestCase):
         self.assertEqual(result["repair_status"]["completed"], 1)
         self.assertEqual(
             {item["kind"] for item in result["attention_items"]},
-            {"repair_overdue", "license_expiring", "equipment_rental_overdue"},
+            {"repair_overdue", "license_expiring", "equipment_rental_overdue", "device_alert"},
         )
         self.assertIn("asset_documents", result["available_sections"])
         self.assertTrue(any(item["kind"] == "work_record" for item in result["recent_activity"]))

@@ -43,12 +43,18 @@ const state = {
   navCollapsed: loadNavCollapsed(),
   filters: {},
   tableState: loadTablePreferences(),
+  listMeta: {},
+  listSummary: {},
+  listLoading: {},
   importResult: null,
   data: {},
   lookups: {},
   recordSchemas: {},
   dashboard: null,
   dashboardLoading: false,
+  integrationSettings: null,
+  integrationKeyOnce: '',
+  deviceHistory: null,
   message: '',
   error: '',
 };
@@ -91,6 +97,7 @@ const i18n = {
     'action.save': '保存',
     'action.cancel': '取消',
     'action.close': '关闭',
+    'action.copy': '复制',
     'action.applyTemplate': '套用模板',
     'action.expandAdvanced': '展开进阶权限',
     'action.hideAdvanced': '收合进阶权限',
@@ -181,12 +188,84 @@ const i18n = {
     'module.policies': '角色管理',
     'module.accounts': '账号管理',
     'module.auditLogs': '操作记录',
+    'module.deviceIntegration': 'API 对接',
     'module.floors': '楼层管理',
     'module.spaceTypes': '空间类型管理',
     'module.spaces': '空间管理',
     'module.systemCategories': '系统分类管理',
     'module.deviceTypes': '设备类型管理',
     'module.devices': '纳管设备清单',
+    'module.desc.deviceIntegration': '管理设备监控 API 金钥、来源限制与第三方系统对接规格。',
+    'permission.group.integration': 'API 对接',
+    'device.monitoringEnabled': '启用外部监控',
+    'device.heartbeatTimeout': '心跳超时（分钟）',
+    'device.healthStatus': '设备健康',
+    'device.monitoringStatus': '监控状态',
+    'device.lastReport': '最后回报',
+    'device.statusSource': '状态来源',
+    'device.alarmDetail': '告警说明',
+    'device.pendingFirstReport': '待首次回报',
+    'device.monitoring.on': '已启用',
+    'device.monitoring.off': '未启用',
+    'device.status.normal': '正常运转',
+    'device.status.warning': '异常警示',
+    'device.status.fault': '故障停机',
+    'device.status.offline': '中断连线',
+    'device.status.maintenance': '维修中',
+    'device.source.api': '设备监控 API',
+    'device.source.manual': '人工维护',
+    'device.healthFilter': '设备情况',
+    'device.filter.all': '全部设备',
+    'device.filter.alert': '需关注',
+    'device.filter.normal': '正常',
+    'device.filter.stale': '失联',
+    'device.filter.pending': '待首次回报',
+    'device.filter.unmonitored': '未启用监控',
+    'device.health.normal': '正常连线',
+    'device.health.warning': '异常警示',
+    'device.health.fault': '故障停机',
+    'device.health.offline': '中断连线',
+    'device.health.maintenance': '维修中',
+    'device.health.stale': '失联',
+    'device.health.pending': '待首次回报',
+    'device.health.unmonitored': '未启用监控',
+    'device.history': '状态历史',
+    'device.historyLoading': '正在载入状态历史...',
+    'device.historyEmpty': '尚无状态变化记录',
+    'device.observedAt': '设备观测时间',
+    'integration.downloadSpec': '下载 OpenAPI 规格',
+    'integration.keyOnceTitle': '新的 API Key 已建立',
+    'integration.keyOnceHint': '此金钥只显示这一次，请立即交付并妥善保存。',
+    'integration.keySettings': '共享 API Key',
+    'integration.status': '状态',
+    'integration.configured': '已设定',
+    'integration.notConfigured': '尚未设定',
+    'integration.keyPrefix': '金钥识别码',
+    'integration.createdAt': '建立时间',
+    'integration.lastUsed': '最后使用',
+    'integration.lastIp': '最后来源 IP',
+    'integration.never': '尚无记录',
+    'integration.rotateKey': '轮换金钥',
+    'integration.createKey': '建立金钥',
+    'integration.allowlist': 'IP 白名单',
+    'integration.allowlistHint': '每行输入一个 IP 或 CIDR；留白表示不限制来源。',
+    'integration.endpoints': '对接端点',
+    'integration.authHint': '请求需带 Authorization: Bearer <API_KEY>，设备流水号不区分大小写。',
+    'integration.endpoint.list': '取得已启用监控的设备',
+    'integration.endpoint.single': '回报单台设备状态与心跳',
+    'integration.endpoint.batch': '批次回报，单次最多 500 台',
+    'integration.rotateConfirm': '轮换后旧金钥会立即失效，确定继续？',
+    'integration.keyCreated': '新的 API Key 已建立',
+    'integration.keyCopied': 'API Key 已复制',
+    'dashboard.attention.device_stale': '设备连线异常',
+    'dashboard.attention.device_alert': '设备状态异常',
+    'dashboard.activity.device_status': '设备状态',
+    'audit.action.rotate_api_key': '轮换 API 金钥',
+    'audit.action.update_api_allowlist': '更新 IP 白名单',
+    'audit.action.configure_monitoring': '调整设备监控',
+    'audit.action.device_status_update': '设备状态变化',
+    'dashboard.section.deviceHealth': '设备健康概况',
+    'dashboard.section.deviceHealthHint': '整合人工维护状态、设备回报与心跳连线情况。',
     'module.assetRegulations': '资产管理制度',
     'module.maintenanceRegulations': '住户报修管理',
     'module.contractorRegulations': '协约厂商管理清单',
@@ -220,6 +299,7 @@ const i18n = {
     'audit.action.download': '下载文件',
     'audit.action.export': '汇出 Excel',
     'audit.action.import': '读取汇入 Excel',
+    'audit.action.import_validate': '验证汇入 Excel',
     'audit.module.authentication': '登入与验证',
     'audit.module.excel': 'Excel 汇入汇出',
     'module.desc.floors': '管理社区楼层名称、简码及说明，供空间资料使用。',
@@ -436,6 +516,7 @@ const i18n = {
     'action.save': '儲存',
     'action.cancel': '取消',
     'action.close': '關閉',
+    'action.copy': '複製',
     'action.applyTemplate': '套用範本',
     'action.expandAdvanced': '展開進階權限',
     'action.hideAdvanced': '收合進階權限',
@@ -526,12 +607,84 @@ const i18n = {
     'module.policies': '角色管理',
     'module.accounts': '帳號管理',
     'module.auditLogs': '操作記錄',
+    'module.deviceIntegration': 'API 對接',
     'module.floors': '樓層管理',
     'module.spaceTypes': '空間類型管理',
     'module.spaces': '空間管理',
     'module.systemCategories': '系統分類管理',
     'module.deviceTypes': '設備類型管理',
     'module.devices': '納管設備清單',
+    'module.desc.deviceIntegration': '管理設備監控 API 金鑰、來源限制與第三方系統對接規格。',
+    'permission.group.integration': 'API 對接',
+    'device.monitoringEnabled': '啟用外部監控',
+    'device.heartbeatTimeout': '心跳逾時（分鐘）',
+    'device.healthStatus': '設備健康',
+    'device.monitoringStatus': '監控狀態',
+    'device.lastReport': '最後回報',
+    'device.statusSource': '狀態來源',
+    'device.alarmDetail': '告警說明',
+    'device.pendingFirstReport': '待首次回報',
+    'device.monitoring.on': '已啟用',
+    'device.monitoring.off': '未啟用',
+    'device.status.normal': '正常運轉',
+    'device.status.warning': '異常警示',
+    'device.status.fault': '故障停機',
+    'device.status.offline': '中斷連線',
+    'device.status.maintenance': '維修中',
+    'device.source.api': '設備監控 API',
+    'device.source.manual': '人工維護',
+    'device.healthFilter': '設備情況',
+    'device.filter.all': '全部設備',
+    'device.filter.alert': '需關注',
+    'device.filter.normal': '正常',
+    'device.filter.stale': '失聯',
+    'device.filter.pending': '待首次回報',
+    'device.filter.unmonitored': '未啟用監控',
+    'device.health.normal': '正常連線',
+    'device.health.warning': '異常警示',
+    'device.health.fault': '故障停機',
+    'device.health.offline': '中斷連線',
+    'device.health.maintenance': '維修中',
+    'device.health.stale': '失聯',
+    'device.health.pending': '待首次回報',
+    'device.health.unmonitored': '未啟用監控',
+    'device.history': '狀態歷史',
+    'device.historyLoading': '正在載入狀態歷史...',
+    'device.historyEmpty': '尚無狀態變化記錄',
+    'device.observedAt': '設備觀測時間',
+    'integration.downloadSpec': '下載 OpenAPI 規格',
+    'integration.keyOnceTitle': '新的 API Key 已建立',
+    'integration.keyOnceHint': '此金鑰只顯示這一次，請立即交付並妥善保存。',
+    'integration.keySettings': '共享 API Key',
+    'integration.status': '狀態',
+    'integration.configured': '已設定',
+    'integration.notConfigured': '尚未設定',
+    'integration.keyPrefix': '金鑰識別碼',
+    'integration.createdAt': '建立時間',
+    'integration.lastUsed': '最後使用',
+    'integration.lastIp': '最後來源 IP',
+    'integration.never': '尚無記錄',
+    'integration.rotateKey': '輪換金鑰',
+    'integration.createKey': '建立金鑰',
+    'integration.allowlist': 'IP 白名單',
+    'integration.allowlistHint': '每行輸入一個 IP 或 CIDR；留白表示不限制來源。',
+    'integration.endpoints': '對接端點',
+    'integration.authHint': '請求需帶 Authorization: Bearer <API_KEY>，設備流水號不區分大小寫。',
+    'integration.endpoint.list': '取得已啟用監控的設備',
+    'integration.endpoint.single': '回報單台設備狀態與心跳',
+    'integration.endpoint.batch': '批次回報，單次最多 500 台',
+    'integration.rotateConfirm': '輪換後舊金鑰會立即失效，確定繼續？',
+    'integration.keyCreated': '新的 API Key 已建立',
+    'integration.keyCopied': 'API Key 已複製',
+    'dashboard.attention.device_stale': '設備連線異常',
+    'dashboard.attention.device_alert': '設備狀態異常',
+    'dashboard.activity.device_status': '設備狀態',
+    'audit.action.rotate_api_key': '輪換 API 金鑰',
+    'audit.action.update_api_allowlist': '更新 IP 白名單',
+    'audit.action.configure_monitoring': '調整設備監控',
+    'audit.action.device_status_update': '設備狀態變化',
+    'dashboard.section.deviceHealth': '設備健康概況',
+    'dashboard.section.deviceHealthHint': '整合人工維護狀態、設備回報與心跳連線情況。',
     'module.assetRegulations': '資產管理制度',
     'module.maintenanceRegulations': '住戶報修管理',
     'module.contractorRegulations': '協約廠商管理清單',
@@ -565,6 +718,7 @@ const i18n = {
     'audit.action.download': '下載文件',
     'audit.action.export': '匯出 Excel',
     'audit.action.import': '讀取匯入 Excel',
+    'audit.action.import_validate': '驗證匯入 Excel',
     'audit.module.authentication': '登入與驗證',
     'audit.module.excel': 'Excel 匯入匯出',
     'module.desc.floors': '管理社區樓層名稱、簡碼及說明，供空間資料使用。',
@@ -781,6 +935,7 @@ const i18n = {
     'action.save': 'Save',
     'action.cancel': 'Cancel',
     'action.close': 'Close',
+    'action.copy': 'Copy',
     'action.applyTemplate': 'Apply Template',
     'action.expandAdvanced': 'Show Advanced Permissions',
     'action.hideAdvanced': 'Hide Advanced Permissions',
@@ -871,12 +1026,84 @@ const i18n = {
     'module.policies': 'Role Management',
     'module.accounts': 'Account Management',
     'module.auditLogs': 'Activity Log',
+    'module.deviceIntegration': 'API Integration',
     'module.floors': 'Floor Management',
     'module.spaceTypes': 'Space Type Management',
     'module.spaces': 'Space Management',
     'module.systemCategories': 'System Categories',
     'module.deviceTypes': 'Device Types',
     'module.devices': 'Managed Devices',
+    'module.desc.deviceIntegration': 'Manage the monitoring API key, source restrictions, and third-party integration specification.',
+    'permission.group.integration': 'API Integration',
+    'device.monitoringEnabled': 'Enable external monitoring',
+    'device.heartbeatTimeout': 'Heartbeat timeout (minutes)',
+    'device.healthStatus': 'Device health',
+    'device.monitoringStatus': 'Monitoring',
+    'device.lastReport': 'Last report',
+    'device.statusSource': 'Status source',
+    'device.alarmDetail': 'Alarm details',
+    'device.pendingFirstReport': 'Awaiting first report',
+    'device.monitoring.on': 'Enabled',
+    'device.monitoring.off': 'Disabled',
+    'device.status.normal': 'Normal',
+    'device.status.warning': 'Warning',
+    'device.status.fault': 'Fault',
+    'device.status.offline': 'Offline',
+    'device.status.maintenance': 'Maintenance',
+    'device.source.api': 'Device Monitoring API',
+    'device.source.manual': 'Manual',
+    'device.healthFilter': 'Device condition',
+    'device.filter.all': 'All devices',
+    'device.filter.alert': 'Needs attention',
+    'device.filter.normal': 'Normal',
+    'device.filter.stale': 'Disconnected',
+    'device.filter.pending': 'Awaiting first report',
+    'device.filter.unmonitored': 'Monitoring disabled',
+    'device.health.normal': 'Connected',
+    'device.health.warning': 'Warning',
+    'device.health.fault': 'Fault',
+    'device.health.offline': 'Offline',
+    'device.health.maintenance': 'Maintenance',
+    'device.health.stale': 'Disconnected',
+    'device.health.pending': 'Awaiting report',
+    'device.health.unmonitored': 'Monitoring disabled',
+    'device.history': 'Status History',
+    'device.historyLoading': 'Loading status history...',
+    'device.historyEmpty': 'No status changes have been recorded.',
+    'device.observedAt': 'Observed at',
+    'integration.downloadSpec': 'Download OpenAPI',
+    'integration.keyOnceTitle': 'A new API key was created',
+    'integration.keyOnceHint': 'This key is shown only once. Deliver and store it securely now.',
+    'integration.keySettings': 'Shared API Key',
+    'integration.status': 'Status',
+    'integration.configured': 'Configured',
+    'integration.notConfigured': 'Not configured',
+    'integration.keyPrefix': 'Key identifier',
+    'integration.createdAt': 'Created at',
+    'integration.lastUsed': 'Last used',
+    'integration.lastIp': 'Last source IP',
+    'integration.never': 'No record',
+    'integration.rotateKey': 'Rotate key',
+    'integration.createKey': 'Create key',
+    'integration.allowlist': 'IP Allowlist',
+    'integration.allowlistHint': 'Enter one IP or CIDR per line. Leave blank to allow all sources.',
+    'integration.endpoints': 'Integration Endpoints',
+    'integration.authHint': 'Send Authorization: Bearer <API_KEY>. Serial-number matching is case-insensitive.',
+    'integration.endpoint.list': 'List devices enabled for monitoring',
+    'integration.endpoint.single': 'Report one device status and heartbeat',
+    'integration.endpoint.batch': 'Report up to 500 devices per batch',
+    'integration.rotateConfirm': 'The old key will stop working immediately. Continue?',
+    'integration.keyCreated': 'A new API key was created',
+    'integration.keyCopied': 'API key copied',
+    'dashboard.attention.device_stale': 'Device connection issue',
+    'dashboard.attention.device_alert': 'Device status alert',
+    'dashboard.activity.device_status': 'Device Status',
+    'audit.action.rotate_api_key': 'Rotated API Key',
+    'audit.action.update_api_allowlist': 'Updated IP Allowlist',
+    'audit.action.configure_monitoring': 'Changed Device Monitoring',
+    'audit.action.device_status_update': 'Device Status Changed',
+    'dashboard.section.deviceHealth': 'Device Health Overview',
+    'dashboard.section.deviceHealthHint': 'Combines manually maintained state, device reports, and heartbeat connectivity.',
     'module.assetRegulations': 'Asset Regulations',
     'module.maintenanceRegulations': 'Repair Requests',
     'module.contractorRegulations': 'Contractor Regulations',
@@ -910,6 +1137,7 @@ const i18n = {
     'audit.action.download': 'Downloaded File',
     'audit.action.export': 'Exported Excel',
     'audit.action.import': 'Read Import Excel',
+    'audit.action.import_validate': 'Validated Import Excel',
     'audit.module.authentication': 'Sign-in & Authentication',
     'audit.module.excel': 'Excel Import / Export',
     'module.desc.floors': 'Manage floor names, codes, and notes used by space records.',
@@ -1242,6 +1470,9 @@ const GROUP_KEYS = {
 
 const GROUP_ORDER = Object.keys(GROUP_KEYS);
 const AUDIT_PAGE_KEY = 'auditLogs';
+const INTEGRATION_PAGE_KEY = 'deviceIntegration';
+const listRequestControllers = {};
+const listSearchTimers = {};
 
 const cgiModules = {
   policies: {
@@ -1356,7 +1587,9 @@ const cgiModules = {
       { name: 'system_category_id', labelKey: 'field.systemCategory', type: 'select', options: () => optionList('systemCategories', 'category_list') },
       { name: 'device_type', labelKey: 'field.deviceType', type: 'select', options: () => optionList('deviceTypes', 'device_type_list') },
       { name: 'serial_number', labelKey: 'field.serialNumber' },
-      { name: 'status', labelKey: 'field.deviceStatus', type: 'select', staticOptions: ['正常运转', '中断连线', '过载跳脱', '维修中'] },
+      { name: 'status', labelKey: 'field.deviceStatus', type: 'select', options: () => deviceStatusOptions.map((option) => ({ value: option.value, label: t(option.labelKey) })) },
+      { name: 'monitoring_enabled', labelKey: 'device.monitoringEnabled', type: 'checkbox', default: false, permission: 'DeviceManage:ConfigureMonitoring' },
+      { name: 'heartbeat_timeout_minutes', labelKey: 'device.heartbeatTimeout', type: 'number', min: 5, max: 1440, default: 15, permission: 'DeviceManage:ConfigureMonitoring' },
       { name: 'description', labelKey: 'common.description', type: 'textarea' },
     ],
     columns: [
@@ -1367,10 +1600,22 @@ const cgiModules = {
       { name: 'serial_number', labelKey: 'field.serialNumber' },
       { name: 'short_code', labelKey: 'field.deviceShortCode' },
       { name: 'device_code', labelKey: 'field.deviceCode' },
-      { name: 'status', labelKey: 'field.status' },
+      { name: 'effective_status_code', labelKey: 'device.healthStatus', render: (_value, row) => deviceEffectiveStatusLabel(row) },
+      { name: 'monitoring_enabled', labelKey: 'device.monitoringStatus', render: (_value, row) => row.monitoring_enabled ? t('device.monitoring.on') : t('device.monitoring.off') },
+      { name: 'last_seen_at', labelKey: 'device.lastReport', render: (value, row) => row.pending_first_report ? t('device.pendingFirstReport') : deviceDateTime(value) },
+      { name: 'status_source', labelKey: 'device.statusSource', render: (value) => deviceSourceLabel(value) },
+      { name: 'status_message', labelKey: 'device.alarmDetail', render: (_value, row) => [row.alarm_code, row.status_message].filter(Boolean).join(' / ') },
     ],
   },
 };
+
+const deviceStatusOptions = [
+  { value: 'normal', labelKey: 'device.status.normal' },
+  { value: 'warning', labelKey: 'device.status.warning' },
+  { value: 'fault', labelKey: 'device.status.fault' },
+  { value: 'offline', labelKey: 'device.status.offline' },
+  { value: 'maintenance', labelKey: 'device.status.maintenance' },
+];
 
 const documentModules = {
   assetRegulations: {
@@ -1523,6 +1768,14 @@ const permissionGroups = [
     },
   },
   {
+    key: 'integration',
+    labelKey: 'permission.group.integration',
+    actions: {
+      view: ['IntegrationManage:ListAll'],
+      update: ['IntegrationManage:RotateKey', 'DeviceManage:ConfigureMonitoring'],
+    },
+  },
+  {
     key: 'assetDocs',
     labelKey: 'permission.group.assetDocs',
     actions: {
@@ -1570,6 +1823,7 @@ const ROLE_TEMPLATES = {
       access: ['view'],
       assetBase: ['view', 'create', 'update', 'delete'],
       device: ['view', 'create', 'update', 'delete'],
+      integration: ['view', 'update'],
       assetDocs: ['view', 'create', 'update', 'delete', 'download', 'tags'],
       maintenanceDocs: ['view', 'create', 'update', 'delete', 'download', 'tags'],
       records: ['view', 'create', 'update', 'delete', 'download'],
@@ -1634,12 +1888,12 @@ function escapeHtml(value) {
 
 function roleNames(value) {
   const ids = Array.isArray(value) ? value : [];
-  const roles = state.data.policies || state.lookups.policies?.policy_list || [];
+  const roles = state.lookups.policies?.policy_list || state.data.policies || [];
   return ids.map((id) => roles.find((role) => Number(role.id) === Number(id))?.name || id).join(', ');
 }
 
 function optionList(key, listKey, subtitleKey = 'short_code') {
-  const rows = state.data[key] || state.lookups[key]?.[listKey] || [];
+  const rows = state.lookups[key]?.[listKey] || state.data[key] || [];
   return rows.map((row) => ({
     value: row.id,
     label: subtitleKey && row[subtitleKey] ? `${row.name} / ${row[subtitleKey]}` : row.name,
@@ -1692,6 +1946,23 @@ async function downloadExcelFile(filename, columns, rows) {
     rows,
   };
   const blob = await requestJson('/api/excel/export', { method: 'POST', json: payload });
+  downloadBlob(blob, filename);
+}
+
+async function downloadServerListExport(key) {
+  const tableState = getTableState(key);
+  const filename = `${safeFileName(moduleTitle(key))}-export.xlsx`;
+  const payload = {
+    filename,
+    sheet_name: moduleTitle(key),
+    q: state.filters[key] || '',
+    sort_by: tableState.sortKey || '',
+    sort_dir: tableState.sortDirection || '',
+    sort_mode: isRepairModule(key) ? repairSortMode() : 'smart',
+    filters: tableState.columnFilters || {},
+    columns: excelColumnsPayload(getModuleExportColumns(key)),
+  };
+  const blob = await requestJson(`/api/list-data/${encodeURIComponent(key)}/export`, { method: 'POST', json: payload });
   downloadBlob(blob, filename);
 }
 
@@ -2166,7 +2437,7 @@ function getModuleImportSchema(key) {
   }
   if (cgiModules[key]) {
     const module = cgiModules[key];
-    const fields = module.fields || [];
+    const fields = (module.fields || []).filter((field) => !field.permission || hasPermission(field.permission));
     const columns = [simpleColumn('id', 'common.id')];
     if (key === 'spaces') columns.push(simpleColumn('space_code', 'field.spaceCode'));
     if (key === 'devices') columns.push(simpleColumn('device_code', 'field.deviceCode'));
@@ -2375,6 +2646,7 @@ function auditModuleLabel(moduleKey) {
     crmp: 'module.crmp',
     ltmp: 'module.ltmp',
     maintenance_requests: 'module.maintenanceRegulations',
+    device_integration: 'module.deviceIntegration',
   };
   if (labelKeys[moduleKey]) return t(labelKeys[moduleKey]);
   if (cgiModules[moduleKey]) return t(cgiModules[moduleKey].titleKey);
@@ -2536,6 +2808,21 @@ function filteredRowsForModule(key) {
 }
 
 function tableViewForModule(key) {
+  const serverMeta = state.listMeta[key];
+  if (serverMeta) {
+    const rows = state.data[key] || [];
+    return {
+      rows,
+      pageRows: rows,
+      page: serverMeta.page,
+      pageSize: serverMeta.page_size,
+      totalPages: serverMeta.total_pages,
+      start: serverMeta.total ? ((serverMeta.page - 1) * serverMeta.page_size) + 1 : 0,
+      end: Math.min(serverMeta.page * serverMeta.page_size, serverMeta.total),
+      total: serverMeta.total,
+      allTotal: serverMeta.all_total ?? serverMeta.total,
+    };
+  }
   const rows = filteredRowsForModule(key);
   const tableState = getTableState(key);
   const totalPages = Math.max(1, Math.ceil(rows.length / tableState.pageSize));
@@ -2550,6 +2837,7 @@ function tableViewForModule(key) {
     start: rows.length ? startIndex + 1 : 0,
     end: Math.min(startIndex + tableState.pageSize, rows.length),
     total: rows.length,
+    allTotal: (state.data[key] || []).length,
   };
 }
 
@@ -2666,7 +2954,7 @@ function tableColumnWidth(column) {
 
 function renderStableTableStart(key, includeActions = true, columns = getModuleTableColumns(key)) {
   const widths = columns.map(tableColumnWidth);
-  if (includeActions) widths.push(190);
+  if (includeActions) widths.push(key === 'devices' ? 270 : 190);
   const minWidth = widths.reduce((sum, width) => sum + width, 0);
   return `
     <table class="data-table" style="--table-min-width: ${minWidth}px">
@@ -2735,6 +3023,14 @@ function renderListToolbar(key, filteredCount, totalCount) {
           </select>
         </label>
       ` : ''}
+      ${key === 'devices' ? `
+        <label class="sort-control">
+          <span>${escapeHtml(t('device.healthFilter'))}</span>
+          <select data-device-health-filter="${escapeHtml(key)}">
+            ${['', 'alert', 'normal', 'stale', 'pending', 'unmonitored'].map((value) => `<option value="${value}" ${(getTableState(key).columnFilters.health || '') === value ? 'selected' : ''}>${escapeHtml(t(value ? `device.filter.${value}` : 'device.filter.all'))}</option>`).join('')}
+          </select>
+        </label>
+      ` : ''}
       <div class="actions">
         <button class="btn" type="button" data-list-clear="${escapeHtml(key)}">${escapeHtml(t('action.clearSearch'))}</button>
         ${key === AUDIT_PAGE_KEY ? '' : `
@@ -2752,28 +3048,29 @@ function bindListToolbar(key) {
     const value = event.currentTarget.value;
     state.filters[key] = value;
     getTableState(key).page = 1;
-    render();
-    requestAnimationFrame(() => {
-      const input = document.querySelector(`[data-list-search="${key}"]`);
-      if (input) {
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
-      }
-    });
+    clearTimeout(listSearchTimers[key]);
+    listSearchTimers[key] = setTimeout(() => reloadListPage(key), 350);
   });
-  document.querySelector(`[data-list-clear="${key}"]`)?.addEventListener('click', () => {
+  document.querySelector(`[data-list-clear="${key}"]`)?.addEventListener('click', async () => {
     state.filters[key] = '';
     getTableState(key).page = 1;
-    render();
+    await reloadListPage(key);
   });
-  document.querySelector(`[data-repair-sort="${key}"]`)?.addEventListener('change', (event) => {
+  document.querySelector(`[data-repair-sort="${key}"]`)?.addEventListener('change', async (event) => {
     localStorage.setItem(REPAIR_SORT_STORAGE_KEY, event.currentTarget.value);
     const tableState = getTableState(key);
     tableState.sortKey = '';
     tableState.sortDirection = '';
     tableState.page = 1;
     saveTablePreferences();
-    render();
+    await reloadListPage(key);
+  });
+  document.querySelector(`[data-device-health-filter="${key}"]`)?.addEventListener('change', async (event) => {
+    const tableState = getTableState(key);
+    if (event.currentTarget.value) tableState.columnFilters.health = event.currentTarget.value;
+    else delete tableState.columnFilters.health;
+    tableState.page = 1;
+    await reloadListPage(key);
   });
   document.querySelector(`[data-list-template="${key}"]`)?.addEventListener('click', async () => {
     try {
@@ -2786,7 +3083,7 @@ function bindListToolbar(key) {
   document.querySelector(`[data-list-import="${key}"]`)?.addEventListener('click', () => openDrawer('import'));
   document.querySelector(`[data-list-export="${key}"]`)?.addEventListener('click', async () => {
     try {
-      await downloadExcelFile(`${safeFileName(moduleTitle(key))}-export.xlsx`, getModuleExportColumns(key), getModuleExportRows(key));
+      await downloadServerListExport(key);
     } catch (error) {
       setError(error.message);
     }
@@ -2796,7 +3093,7 @@ function bindListToolbar(key) {
 
 function bindTableControls(key) {
   document.querySelectorAll(`[data-table-sort="${key}"]`).forEach((button) => {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
       const tableState = getTableState(key);
       const columnKey = button.dataset.columnKey;
       const direction = nextSortDirection(tableState, columnKey);
@@ -2804,17 +3101,17 @@ function bindTableControls(key) {
       tableState.sortDirection = direction;
       tableState.page = 1;
       saveTablePreferences();
-      render();
+      await reloadListPage(key);
     });
   });
 
-  const applyColumnFilter = (columnKey) => {
+  const applyColumnFilter = async (columnKey) => {
     const tableState = getTableState(key);
     const input = Array.from(document.querySelectorAll('[data-column-filter-input]'))
       .find((item) => item.dataset.moduleKey === key && item.dataset.columnFilterInput === columnKey);
     tableState.columnFilters[columnKey] = input?.value || '';
     tableState.page = 1;
-    render();
+    await reloadListPage(key);
   };
 
   document.querySelectorAll('[data-column-filter-apply]').forEach((button) => {
@@ -2823,36 +3120,36 @@ function bindTableControls(key) {
   });
   document.querySelectorAll('[data-column-filter-clear]').forEach((button) => {
     if (button.dataset.moduleKey !== key) return;
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
       const tableState = getTableState(key);
       delete tableState.columnFilters[button.dataset.columnFilterClear];
       tableState.page = 1;
-      render();
+      await reloadListPage(key);
     });
   });
   document.querySelectorAll('[data-column-filter-input]').forEach((input) => {
     if (input.dataset.moduleKey !== key) return;
-    input.addEventListener('keydown', (event) => {
+    input.addEventListener('keydown', async (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();
-        applyColumnFilter(input.dataset.columnFilterInput);
+        await applyColumnFilter(input.dataset.columnFilterInput);
       }
     });
   });
 
   document.querySelectorAll('[data-page-target]').forEach((button) => {
     if (button.dataset.moduleKey !== key) return;
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
       getTableState(key).page = Math.max(1, Number(button.dataset.pageTarget) || 1);
-      render();
+      await reloadListPage(key);
     });
   });
-  document.querySelector(`[data-page-size="${key}"]`)?.addEventListener('change', (event) => {
+  document.querySelector(`[data-page-size="${key}"]`)?.addEventListener('change', async (event) => {
     const tableState = getTableState(key);
     tableState.pageSize = TABLE_PAGE_SIZE_OPTIONS.includes(Number(event.currentTarget.value)) ? Number(event.currentTarget.value) : 20;
     tableState.page = 1;
     saveTablePreferences();
-    render();
+    await reloadListPage(key);
   });
 }
 
@@ -2884,7 +3181,9 @@ function cgiUrl(service, params = {}) {
 }
 
 async function cgi(service, params = {}) {
-  return requestJson(cgiUrl(service, params), { method: 'POST' });
+  const compactActions = new Set(['add', 'update', 'remove', 'add_permission', 'remove_permission', 'add_policy', 'remove_policy', 'add_tag', 'update_tag', 'remove_tag']);
+  const requestParams = compactActions.has(params.action) && params.compact === undefined ? { ...params, compact: 1 } : params;
+  return requestJson(cgiUrl(service, requestParams), { method: 'POST' });
 }
 
 function setError(message) {
@@ -2913,8 +3212,13 @@ function importSummary(result) {
 }
 
 async function reloadActiveModule() {
-  if (state.active === 'dashboard') return;
-  if (cgiModules[state.active]) {
+  if (state.active === 'dashboard') {
+    await loadDashboard();
+  } else if (state.active === AUDIT_PAGE_KEY) {
+    await loadAuditLogs();
+  } else if (state.active === INTEGRATION_PAGE_KEY) {
+    await loadIntegrationSettings();
+  } else if (cgiModules[state.active]) {
     await ensureDeps(cgiModules[state.active]);
     await loadCgiModule(state.active);
   } else if (isRepairModule(state.active)) {
@@ -3116,23 +3420,20 @@ async function importRow(key, row) {
 
 async function importRows(key, rows) {
   if (!rows.length) throw new Error(t('import.emptyFile'));
-  const result = { created: 0, updated: 0, skipped: 0, errors: [] };
-  for (let index = 0; index < rows.length; index += 1) {
-    const row = rows[index];
-    if (isBlankImportRow(row)) {
-      result.skipped += 1;
-      continue;
-    }
-    try {
-      const status = await importRow(key, row);
-      if (status === 'created') result.created += 1;
-      else if (status === 'updated') result.updated += 1;
-      else result.skipped += 1;
-    } catch (error) {
-      result.errors.push({ row: index + 2, message: error.message });
-    }
-  }
-  return result;
+  const schema = getModuleImportSchema(key);
+  const canonicalRows = rows.map((row) => {
+    const values = {};
+    schema.columns.forEach((column) => {
+      const cell = readImportCell(row, column);
+      if (!cell.present) return;
+      values[column.key] = column.field ? resolveImportValue(column.field, cell.value) : cell.value;
+    });
+    return values;
+  });
+  return requestJson(`/api/list-data/${encodeURIComponent(key)}/import`, {
+    method: 'POST',
+    json: { rows: canonicalRows },
+  });
 }
 
 async function login(account, password) {
@@ -3171,9 +3472,16 @@ async function logout() {
   state.preview = null;
   state.editing = null;
   state.data = {};
+  state.lookups = {};
+  state.listMeta = {};
+  state.listSummary = {};
+  state.listLoading = {};
   state.recordSchemas = {};
   state.dashboard = null;
   state.dashboardLoading = false;
+  state.integrationSettings = null;
+  state.integrationKeyOnce = '';
+  state.deviceHistory = null;
   render();
 }
 
@@ -3195,49 +3503,97 @@ async function loadDashboard() {
   }
 }
 
+async function loadIntegrationSettings() {
+  state.integrationSettings = await requestJson('/api/integration-settings/device-monitoring');
+}
+
 function canViewAuditLogs() {
   return hasPermission('AuditLogManage:ListAll') || hasPermission('PolicyManage:ListAll');
 }
 
+function canViewIntegration() {
+  return hasPermission('IntegrationManage:ListAll');
+}
+
 async function loadAuditLogs() {
-  const data = await requestJson('/api/audit-logs');
-  state.data[AUDIT_PAGE_KEY] = data.audit_logs || [];
+  return loadServerList(AUDIT_PAGE_KEY);
 }
 
 async function ensureDeps(module) {
   for (const dep of module.deps || []) {
-    if (!state.data[dep]) await loadCgiModule(dep);
+    if (!state.lookups[dep]?.__complete) await loadLookupCgiModule(dep);
+  }
+}
+
+async function loadLookupCgiModule(key) {
+  const module = cgiModules[key];
+  const data = await cgi(module.service, { action: 'load' });
+  state.lookups[key] = { ...data, __complete: true };
+  return data;
+}
+
+function serverListParams(key) {
+  const tableState = getTableState(key);
+  const params = new URLSearchParams({
+    page: String(tableState.page),
+    page_size: String(tableState.pageSize),
+    q: state.filters[key] || '',
+    sort_by: tableState.sortKey || '',
+    sort_dir: tableState.sortDirection || '',
+    filters: JSON.stringify(tableState.columnFilters || {}),
+  });
+  if (isRepairModule(key)) params.set('sort_mode', repairSortMode());
+  return params;
+}
+
+async function loadServerList(key) {
+  listRequestControllers[key]?.abort();
+  const controller = new AbortController();
+  listRequestControllers[key] = controller;
+  state.listLoading[key] = true;
+  try {
+    const params = serverListParams(key);
+    const url = key === AUDIT_PAGE_KEY ? `/api/audit-logs?${params}` : `/api/list-data/${encodeURIComponent(key)}?${params}`;
+    const data = await requestJson(url, { signal: controller.signal });
+    state.data[key] = key === AUDIT_PAGE_KEY ? (data.audit_logs || []) : (data.items || []);
+    state.listMeta[key] = data.pagination || { page: 1, page_size: 20, total: state.data[key].length, all_total: state.data[key].length, total_pages: 1 };
+    if (data.lookups) state.lookups[key] = { ...(state.lookups[key] || {}), ...data.lookups };
+    state.listSummary[key] = data.summary || {};
+    getTableState(key).page = state.listMeta[key].page;
+    return data;
+  } finally {
+    if (listRequestControllers[key] === controller) state.listLoading[key] = false;
+  }
+}
+
+async function reloadListPage(key) {
+  try {
+    await loadServerList(key);
+    if (state.active === key) render();
+  } catch (error) {
+    if (error.name !== 'AbortError') setError(error.message);
   }
 }
 
 async function loadCgiModule(key) {
-  const module = cgiModules[key];
-  const data = await cgi(module.service, { action: 'load' });
-  state.data[key] = data[module.listKey] || [];
-  state.lookups[key] = data;
-  return data;
+  return loadServerList(key);
 }
 
 async function loadDocumentModule(key) {
-  const module = documentModules[key];
-  const data = await cgi(module.service, { action: 'load' });
-  state.data[key] = data[module.listKey] || [];
-  state.lookups[key] = data;
-  return data;
+  return loadServerList(key);
 }
 
 async function loadRecordModule(key) {
-  const data = await requestJson(`/api/module-records/${key}`);
-  state.data[key] = data.records || [];
+  return loadServerList(key);
 }
 
 async function loadRepairModule() {
-  const data = await requestJson(`/api/module-records/${REPAIR_RECORD_KEY}`);
-  state.data[REPAIR_PAGE_KEY] = data.records || [];
+  return loadServerList(REPAIR_PAGE_KEY);
 }
 
 async function openModule(key) {
   releasePreview();
+  if (key !== INTEGRATION_PAGE_KEY) state.integrationKeyOnce = '';
   state.active = key;
   state.editing = null;
   state.drawer = null;
@@ -3250,6 +3606,8 @@ async function openModule(key) {
   }
   if (key === AUDIT_PAGE_KEY) {
     await loadAuditLogs();
+  } else if (key === INTEGRATION_PAGE_KEY) {
+    await loadIntegrationSettings();
   } else if (cgiModules[key]) {
     await ensureDeps(cgiModules[key]);
     await loadCgiModule(key);
@@ -3273,6 +3631,7 @@ function openDrawer(mode, item = null) {
 function closeDrawer() {
   state.drawer = null;
   state.editing = null;
+  state.deviceHistory = null;
   state.importResult = null;
   render();
 }
@@ -3280,6 +3639,7 @@ function closeDrawer() {
 function moduleTitle(key) {
   if (key === 'dashboard') return t('dashboard.title');
   if (key === AUDIT_PAGE_KEY) return t('module.auditLogs');
+  if (key === INTEGRATION_PAGE_KEY) return t('module.deviceIntegration');
   if (cgiModules[key]) return t(cgiModules[key].titleKey);
   if (isRepairModule(key)) return t(repairModule.titleKey);
   if (documentModules[key]) return t(documentModules[key].titleKey);
@@ -3295,6 +3655,7 @@ function recordGroupKey(groupName) {
 
 function moduleGroupKey(key) {
   if (key === AUDIT_PAGE_KEY) return 'access';
+  if (key === INTEGRATION_PAGE_KEY) return 'access';
   if (cgiModules[key]) return cgiModules[key].group;
   if (isRepairModule(key)) return repairModule.group;
   if (documentModules[key]) return documentModules[key].group;
@@ -3325,6 +3686,7 @@ function navGroups() {
   const groups = Object.fromEntries(GROUP_ORDER.map((group) => [group, []]));
   Object.entries(cgiModules).forEach(([key, module]) => groups[module.group].push([key, t(module.titleKey)]));
   if (canViewAuditLogs()) groups.access.push([AUDIT_PAGE_KEY, t('module.auditLogs')]);
+  if (canViewIntegration()) groups.access.push([INTEGRATION_PAGE_KEY, t('module.deviceIntegration')]);
   groups[repairModule.group].push([REPAIR_PAGE_KEY, t(repairModule.titleKey)]);
   Object.entries(documentModules).forEach(([key, module]) => groups[module.group].push([key, t(module.titleKey)]));
   Object.entries(state.recordSchemas).forEach(([key, module]) => {
@@ -3608,7 +3970,7 @@ function renderDashboardAttention(data) {
                 ${item.date ? `<time>${escapeHtml(dashboardDate(item.date, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</time>` : ''}
               </span>
               <strong>${escapeHtml(item.title || '')}</strong>
-              ${item.detail ? `<small>${escapeHtml(item.detail)}</small>` : ''}
+              ${item.detail ? `<small>${escapeHtml(dashboardAttentionDetail(item))}</small>` : ''}
             </span>
             <span class="dashboard-row-arrow" aria-hidden="true">&gt;</span>
           </button>
@@ -3616,6 +3978,17 @@ function renderDashboardAttention(data) {
       </div>
     </section>
   `;
+}
+
+function dashboardAttentionDetail(item) {
+  if (!['device_stale', 'device_alert'].includes(item.kind)) return item.detail || '';
+  if (!item.status_code && !item.device_health_kind) return item.detail || '';
+  const status = item.device_health_kind === 'pending'
+    ? t('device.pendingFirstReport')
+    : item.device_health_kind === 'stale'
+      ? t('device.filter.stale')
+      : t(`device.status.${item.status_code || 'normal'}`);
+  return [item.detail, status].filter(Boolean).join(' · ');
 }
 
 function renderDashboardRepairStatus(data) {
@@ -3650,6 +4023,40 @@ function renderDashboardRepairStatus(data) {
           }).join('')}
         </div>
       ` : renderDashboardEmpty('dashboard.empty.repairStatus')}
+    </section>
+  `;
+}
+
+function renderDashboardDeviceHealth(data) {
+  const health = data.summary?.device_health;
+  const route = data.available_sections?.devices?.route;
+  if (!health || !route) return '';
+  const segments = [
+    ['normal', Number(health.normal || 0), 'normal'],
+    ['warning', Number(health.warning || 0), 'warning'],
+    ['fault', Number(health.fault || 0), 'fault'],
+    ['offline', Number(health.offline || 0), 'offline'],
+    ['stale', Number(health.stale || 0), 'stale'],
+    ['pending', Number(health.pending || 0), 'pending'],
+    ['maintenance', Number(health.maintenance || 0), 'maintenance'],
+    ['unmonitored', Number(health.unmonitored || 0), 'unmonitored'],
+  ];
+  const total = Math.max(1, segments.reduce((sum, item) => sum + item[1], 0));
+  return `
+    <section class="dashboard-tool dashboard-device-health">
+      <div class="dashboard-tool-head">
+        <div>
+          <h3>${escapeHtml(t('dashboard.section.deviceHealth'))}</h3>
+          <p>${escapeHtml(t('dashboard.section.deviceHealthHint'))}</p>
+        </div>
+        <button class="btn" type="button" data-dashboard-route="${escapeHtml(route)}">${escapeHtml(t('dashboard.view'))}</button>
+      </div>
+      <div class="device-health-bar" aria-label="${escapeHtml(t('dashboard.section.deviceHealth'))}">
+        ${segments.filter((item) => item[1]).map(([key, count, tone]) => `<span class="${tone}" style="width:${Math.max(1.5, (count / total) * 100)}%" title="${escapeHtml(`${t(`device.health.${key}`)}: ${count}`)}"></span>`).join('')}
+      </div>
+      <div class="device-health-legend">
+        ${segments.map(([key, count, tone]) => `<span class="${tone}"><i></i>${escapeHtml(t(`device.health.${key}`))}<strong>${dashboardNumber(count)}</strong></span>`).join('')}
+      </div>
     </section>
   `;
 }
@@ -3738,6 +4145,7 @@ function renderDashboard() {
         ` : ''}
       </section>
       ${renderDashboardKpis(data)}
+      ${renderDashboardDeviceHealth(data)}
       <div class="dashboard-work-grid">
         ${renderDashboardAttention(data)}
         ${renderDashboardRepairStatus(data)}
@@ -3749,8 +4157,9 @@ function renderDashboard() {
 }
 
 function fieldValue(field, item) {
-  if (!item) return field.type === 'checkbox' ? true : '';
+  if (!item) return field.default ?? (field.type === 'checkbox' ? true : '');
   if (field.name === 'name' && item.device_name) return item.device_name;
+  if (field.name === 'status' && item.status_code) return item.status_code;
   const value = item[field.name];
   if (Array.isArray(value)) return value.join(',');
   return value ?? '';
@@ -3794,7 +4203,7 @@ function renderField(field, item = null) {
   return `
     <div class="form-field">
       <label>${escapeHtml(label)}</label>
-      <input name="${field.name}" type="${field.type || 'text'}" value="${escapeHtml(value)}" ${field.name === 'password' && state.editing ? `placeholder="${escapeHtml(t('hint.passwordEdit'))}"` : ''} />
+      <input name="${field.name}" type="${field.type || 'text'}" value="${escapeHtml(value)}" ${field.min !== undefined ? `min="${escapeHtml(field.min)}"` : ''} ${field.max !== undefined ? `max="${escapeHtml(field.max)}"` : ''} ${field.name === 'password' && state.editing ? `placeholder="${escapeHtml(t('hint.passwordEdit'))}"` : ''} />
     </div>
   `;
 }
@@ -3822,6 +4231,47 @@ function displayValue(value) {
   return trRaw(value ?? '');
 }
 
+function deviceEffectiveStatusLabel(row) {
+  if (row?.pending_first_report) return t('device.pendingFirstReport');
+  const code = row?.effective_status_code || row?.status_code || 'normal';
+  return t(`device.status.${code}`);
+}
+
+function deviceSourceLabel(value) {
+  if (value === 'device_api') return t('device.source.api');
+  if (value === 'manual') return t('device.source.manual');
+  return value || '';
+}
+
+function deviceDateTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? displayValue(value) : date.toLocaleString(tableLocale());
+}
+
+function renderDeviceHealthSummary() {
+  const health = state.listSummary.devices?.device_health;
+  if (!health) return '';
+  const metrics = [
+    ['normal', health.normal, 'normal'],
+    ['warning', health.warning, 'warning'],
+    ['fault', health.fault, 'critical'],
+    ['stale', health.stale, 'critical'],
+    ['pending', health.pending, 'warning'],
+    ['unmonitored', health.unmonitored, 'neutral'],
+  ];
+  return `
+    <div class="device-health-grid">
+      ${metrics.map(([key, value, tone]) => `
+        <div class="device-health-item ${tone}">
+          <span>${escapeHtml(t(`device.health.${key}`))}</span>
+          <strong>${escapeHtml(dashboardNumber(value))}</strong>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
 function renderTable(key, rows, columns, kind, emptyKey = 'common.emptyData') {
   if (!rows.length) return `<div class="empty">${escapeHtml(t(emptyKey))}</div>`;
   return `
@@ -3839,6 +4289,7 @@ function renderTable(key, rows, columns, kind, emptyKey = 'common.emptyData') {
               ${columns.map((column) => `<td>${escapeHtml(displayValue(column.render ? column.render(row[column.name], row) : row[column.name]))}</td>`).join('')}
               <td>
                 <div class="row-actions">
+                  ${key === 'devices' ? `<button class="btn" data-device-history="${row.id}">${escapeHtml(t('device.history'))}</button>` : ''}
                   <button class="btn" data-edit="${row.id}" data-kind="${kind}">${escapeHtml(t('action.edit'))}</button>
                   <button class="btn danger" data-delete="${row.id}" data-kind="${kind}">${escapeHtml(t('action.delete'))}</button>
                 </div>
@@ -3896,12 +4347,118 @@ function renderAuditLogs() {
     </div>
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('audit.list'))}</div>
-      ${renderListToolbar(AUDIT_PAGE_KEY, view.total, rows.length)}
-      ${renderAuditLogTable(view.pageRows, rows.length ? 'common.noResults' : 'common.emptyData')}
+      ${renderListToolbar(AUDIT_PAGE_KEY, view.total, view.allTotal)}
+      ${renderAuditLogTable(view.pageRows, view.allTotal ? 'common.noResults' : 'common.emptyData')}
       ${renderPagination(AUDIT_PAGE_KEY, view)}
     </section>
   `);
   bindListToolbar(AUDIT_PAGE_KEY);
+}
+
+function integrationDate(value) {
+  return value ? deviceDateTime(value) : t('integration.never');
+}
+
+function renderIntegrationPage() {
+  const settings = state.integrationSettings || {};
+  const canRotate = hasPermission('IntegrationManage:RotateKey');
+  renderShell(`
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(t('module.deviceIntegration'))}</h2>
+        <p>${escapeHtml(t('module.desc.deviceIntegration'))}</p>
+      </div>
+      <button class="btn" id="download-integration-openapi" type="button">${escapeHtml(t('integration.downloadSpec'))}</button>
+    </div>
+    ${state.integrationKeyOnce ? `
+      <section class="integration-key-once">
+        <strong>${escapeHtml(t('integration.keyOnceTitle'))}</strong>
+        <p>${escapeHtml(t('integration.keyOnceHint'))}</p>
+        <div class="integration-key-row">
+          <input id="integration-key-once" value="${escapeHtml(state.integrationKeyOnce)}" readonly />
+          <button class="btn primary" id="copy-integration-key" type="button">${escapeHtml(t('action.copy'))}</button>
+        </div>
+      </section>
+    ` : ''}
+    <div class="integration-grid">
+      <section class="panel integration-panel">
+        <div class="panel-title">${escapeHtml(t('integration.keySettings'))}</div>
+        <dl class="integration-details">
+          <div><dt>${escapeHtml(t('integration.status'))}</dt><dd>${escapeHtml(settings.configured ? t('integration.configured') : t('integration.notConfigured'))}</dd></div>
+          <div><dt>${escapeHtml(t('integration.keyPrefix'))}</dt><dd><code>${escapeHtml(settings.key_prefix || '-')}</code></dd></div>
+          <div><dt>${escapeHtml(t('integration.createdAt'))}</dt><dd>${escapeHtml(integrationDate(settings.created_at))}</dd></div>
+          <div><dt>${escapeHtml(t('integration.lastUsed'))}</dt><dd>${escapeHtml(integrationDate(settings.last_used_at))}</dd></div>
+          <div><dt>${escapeHtml(t('integration.lastIp'))}</dt><dd>${escapeHtml(settings.last_used_ip || '-')}</dd></div>
+        </dl>
+        ${canRotate ? `<button class="btn primary" id="rotate-integration-key" type="button">${escapeHtml(settings.configured ? t('integration.rotateKey') : t('integration.createKey'))}</button>` : ''}
+      </section>
+      <section class="panel integration-panel">
+        <div class="panel-title">${escapeHtml(t('integration.allowlist'))}</div>
+        <p class="integration-hint">${escapeHtml(t('integration.allowlistHint'))}</p>
+        <form id="integration-allowlist-form" class="form">
+          <div class="form-field">
+            <textarea name="ip_allowlist" rows="7" placeholder="203.0.113.10&#10;198.51.100.0/24" ${canRotate ? '' : 'disabled'}>${escapeHtml(settings.ip_allowlist || '')}</textarea>
+          </div>
+          ${canRotate ? `<button class="btn primary" type="submit" ${settings.configured ? '' : 'disabled'}>${escapeHtml(t('action.save'))}</button>` : ''}
+        </form>
+      </section>
+    </div>
+    <section class="panel integration-api-panel">
+      <div class="panel-title">${escapeHtml(t('integration.endpoints'))}</div>
+      <p class="integration-hint">${escapeHtml(t('integration.authHint'))}</p>
+      <div class="integration-endpoints">
+        <div><span class="http-method get">GET</span><code>/api/integrations/v1/devices</code><small>${escapeHtml(t('integration.endpoint.list'))}</small></div>
+        <div><span class="http-method patch">PATCH</span><code>/api/integrations/v1/devices/{serial_number}/status</code><small>${escapeHtml(t('integration.endpoint.single'))}</small></div>
+        <div><span class="http-method post">POST</span><code>/api/integrations/v1/device-status/batch</code><small>${escapeHtml(t('integration.endpoint.batch'))}</small></div>
+      </div>
+    </section>
+  `);
+  bindIntegrationPage();
+}
+
+function bindIntegrationPage() {
+  document.getElementById('rotate-integration-key')?.addEventListener('click', async () => {
+    if (!confirm(t('integration.rotateConfirm'))) return;
+    try {
+      const data = await requestJson('/api/integration-settings/device-monitoring/rotate-key', { method: 'POST' });
+      state.integrationKeyOnce = data.api_key || '';
+      state.integrationSettings = data;
+      setMessage('integration.keyCreated');
+      renderIntegrationPage();
+    } catch (error) {
+      setError(error.message);
+    }
+  });
+  document.getElementById('copy-integration-key')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(state.integrationKeyOnce);
+      setMessage('integration.keyCopied');
+      renderIntegrationPage();
+    } catch (error) {
+      setError(error.message);
+    }
+  });
+  document.getElementById('integration-allowlist-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      state.integrationSettings = await requestJson('/api/integration-settings/device-monitoring/allowlist', {
+        method: 'PUT',
+        json: { ip_allowlist: event.currentTarget.elements.ip_allowlist.value },
+      });
+      setMessage('common.saved');
+      renderIntegrationPage();
+    } catch (error) {
+      setError(error.message);
+    }
+  });
+  document.getElementById('download-integration-openapi')?.addEventListener('click', async () => {
+    try {
+      const spec = await requestJson('/api/integration-settings/device-monitoring/openapi.json');
+      downloadBlob(new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }), 'property-device-monitoring-openapi.json');
+    } catch (error) {
+      setError(error.message);
+    }
+  });
 }
 
 function renderCgiModule(key) {
@@ -3920,22 +4477,24 @@ function renderCgiModule(key) {
       </div>
       <button class="btn primary" id="new-row">${escapeHtml(key === 'accounts' ? t('action.createAccount') : t('action.create'))}</button>
     </div>
+    ${key === 'devices' ? renderDeviceHealthSummary() : ''}
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.list'))}</div>
-      ${renderListToolbar(key, view.total, rows.length)}
-      ${renderTable(key, view.pageRows, defaultColumns(module), 'cgi', rows.length ? 'common.noResults' : 'common.emptyData')}
+      ${renderListToolbar(key, view.total, view.allTotal)}
+      ${renderTable(key, view.pageRows, defaultColumns(module), 'cgi', view.allTotal ? 'common.noResults' : 'common.emptyData')}
       ${renderPagination(key, view)}
     </section>
-    ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderCgiForm(key))}
+    ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : state.drawer === 'device-history' ? renderDeviceHistory() : renderCgiForm(key))}
   `);
   bindCgiModule(key);
 }
 
 function renderCgiForm(key) {
   const module = cgiModules[key];
+  const fields = module.fields.filter((field) => !field.permission || hasPermission(field.permission));
   return `
     <form id="module-form" class="form">
-      ${module.fields.map((field) => renderField(field, state.editing)).join('')}
+      ${fields.map((field) => renderField(field, state.editing)).join('')}
       <div class="actions">
         <button class="btn primary" type="submit">${escapeHtml(t('action.save'))}</button>
         <button class="btn" type="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
@@ -3965,11 +4524,66 @@ function bindCgiModule(key) {
   bindListToolbar(key);
   bindImportForm(key);
   bindTableButtons(key, 'cgi');
+  if (key === 'devices') {
+    document.querySelectorAll('[data-device-history]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const device = (state.data.devices || []).find((row) => String(row.id) === String(button.dataset.deviceHistory));
+        await openDeviceHistory(device);
+      });
+    });
+  }
+}
+
+async function openDeviceHistory(device) {
+  if (!device) return;
+  state.drawer = 'device-history';
+  state.editing = device;
+  state.deviceHistory = { loading: true, device, items: [] };
+  render();
+  try {
+    const data = await requestJson(`/api/device-monitoring/${device.id}/history?page=1&page_size=50`);
+    state.deviceHistory = { ...data, device, loading: false };
+    render();
+  } catch (error) {
+    state.deviceHistory = { loading: false, device, items: [], error: error.message };
+    render();
+  }
+}
+
+function renderDeviceHistory() {
+  const history = state.deviceHistory;
+  if (!history || history.loading) return `<div class="drawer-loading">${escapeHtml(t('device.historyLoading'))}</div>`;
+  if (history.error) return `<div class="error">${escapeHtml(history.error)}</div>`;
+  return `
+    <div class="device-history-head">
+      <strong>${escapeHtml(history.device?.device_name || '')}</strong>
+      <span>${escapeHtml(history.device?.serial_number || '')}</span>
+    </div>
+    ${history.items.length ? `
+      <div class="table-wrap">
+        <table class="data-table device-history-table">
+          <thead><tr>
+            <th>${escapeHtml(t('device.observedAt'))}</th>
+            <th>${escapeHtml(t('field.status'))}</th>
+            <th>${escapeHtml(t('device.statusSource'))}</th>
+            <th>${escapeHtml(t('device.alarmDetail'))}</th>
+          </tr></thead>
+          <tbody>${history.items.map((item) => `<tr>
+            <td>${escapeHtml(deviceDateTime(item.observed_at))}</td>
+            <td>${escapeHtml(t(`device.status.${item.status_code}`))}</td>
+            <td>${escapeHtml(deviceSourceLabel(item.source))}</td>
+            <td>${escapeHtml([item.alarm_code, item.message].filter(Boolean).join(' / '))}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    ` : `<div class="empty">${escapeHtml(t('device.historyEmpty'))}</div>`}
+  `;
 }
 
 async function saveSimpleCgi(key, form) {
   const module = cgiModules[key];
-  const values = formValues(form, module.fields);
+  const fields = module.fields.filter((field) => !field.permission || hasPermission(field.permission));
+  const values = formValues(form, fields);
   const params = { action: state.editing ? 'update' : 'add', ...values };
   if (state.editing) params.id = state.editing.id;
   await cgi(module.service, params);
@@ -3992,8 +4606,8 @@ function renderPolicyModule(key) {
     </div>
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.list'))}</div>
-      ${renderListToolbar(key, view.total, rows.length)}
-      ${renderPolicyTable(key, view.pageRows, rows.length ? 'common.noResults' : 'common.emptyData')}
+      ${renderListToolbar(key, view.total, view.allTotal)}
+      ${renderPolicyTable(key, view.pageRows, view.allTotal ? 'common.noResults' : 'common.emptyData')}
       ${renderPagination(key, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderPolicyForm())}
@@ -4259,7 +4873,7 @@ async function deleteCgiRow(key, id) {
 }
 
 function renderRepairMetrics(rows) {
-  const metrics = repairMetrics(rows);
+  const metrics = state.listSummary[REPAIR_PAGE_KEY]?.repair || repairMetrics(rows);
   return `
     <div class="repair-metrics">
       <div class="metric repair-metric-card"><span>${escapeHtml(t('repair.metric.open'))}</span><strong>${metrics.open}</strong></div>
@@ -4294,8 +4908,8 @@ function renderRepairModule() {
     ${renderRepairMetrics(rows)}
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.repairList'))}</div>
-      ${renderListToolbar(REPAIR_PAGE_KEY, view.total, rows.length)}
-      ${renderRepairTable(view.pageRows, rows.length ? 'common.noResults' : 'repair.empty')}
+      ${renderListToolbar(REPAIR_PAGE_KEY, view.total, view.allTotal)}
+      ${renderRepairTable(view.pageRows, view.allTotal ? 'common.noResults' : 'repair.empty')}
       ${renderPagination(REPAIR_PAGE_KEY, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(REPAIR_PAGE_KEY) : renderRepairForm())}
@@ -4528,8 +5142,8 @@ function renderDocumentModule(key) {
     </div>
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.fileList'))}</div>
-      ${renderListToolbar(key, view.total, rows.length)}
-      ${renderDocumentTable(key, view.pageRows, tags, rows.length ? 'common.noResults' : 'common.emptyFile')}
+      ${renderListToolbar(key, view.total, view.allTotal)}
+      ${renderDocumentTable(key, view.pageRows, tags, view.allTotal ? 'common.noResults' : 'common.emptyFile')}
       ${renderPagination(key, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'tags' ? renderTagForm(tags) : state.drawer === 'import' ? renderImportDrawer(key) : renderDocumentForm(key, tags))}
@@ -4632,6 +5246,7 @@ function bindDocumentModule(key) {
         const form = event.currentTarget;
         const payload = {
           action: state.editing ? 'update' : 'add',
+          compact: 1,
           title: form.elements.title.value,
           description: form.elements.description.value,
           tag: Number(form.elements.tag.value || 0),
@@ -4717,8 +5332,8 @@ function renderRecordModule(key) {
     </div>
     <section class="panel">
       <div class="panel-title">${escapeHtml(t('module.recordList'))}</div>
-      ${renderListToolbar(key, view.total, rows.length)}
-      ${renderRecordTable(key, view.pageRows, schema, rows.length ? 'common.noResults' : 'common.emptyRecord')}
+      ${renderListToolbar(key, view.total, view.allTotal)}
+      ${renderRecordTable(key, view.pageRows, schema, view.allTotal ? 'common.noResults' : 'common.emptyRecord')}
       ${renderPagination(key, view)}
     </section>
     ${renderDrawerIfNeeded(() => state.drawer === 'import' ? renderImportDrawer(key) : renderRecordForm(schema))}
@@ -4911,6 +5526,7 @@ function renderDrawerIfNeeded(contentRenderer) {
 function drawerTitle() {
   if (state.drawer === 'import') return t('action.importCsv');
   if (state.drawer === 'tags') return t('action.manageTags');
+  if (state.drawer === 'device-history') return t('device.history');
   if (isRepairModule(state.active) && state.editing) return t('action.followRepair');
   if (isRepairModule(state.active)) return t('action.createRepair');
   if (state.editing) return t('action.edit');
@@ -5009,6 +5625,10 @@ function render() {
   }
   if (state.active === AUDIT_PAGE_KEY) {
     renderAuditLogs();
+    return;
+  }
+  if (state.active === INTEGRATION_PAGE_KEY) {
+    renderIntegrationPage();
     return;
   }
   if (cgiModules[state.active]) {

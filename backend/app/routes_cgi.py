@@ -14,9 +14,11 @@ from sqlalchemy.orm import Session
 from .audit import SERVICE_MODULE_KEYS, record_audit
 from .catalog import DOCUMENT_SERVICES
 from .database import BACKEND_ROOT, STORAGE_DIR, get_db
+from .device_monitoring import default_alarm_code, monitoring_payload, monitoring_state_for, status_code, status_label, utcnow
 from .models import (
     Account,
     Device,
+    DeviceStatusEvent,
     DeviceType,
     DocumentTag,
     Floor,
@@ -147,7 +149,12 @@ def serialize_device(item: Device) -> dict[str, Any]:
         "device_name": item.device_name,
         "description": item.description or "",
         "status": item.status,
+        **monitoring_payload(item),
     }
+
+
+def compact_requested(params: dict[str, Any]) -> bool:
+    return truthy(params.get("compact"))
 
 
 def list_payload(db: Session, model: type, serializer: Callable[[Any], dict[str, Any]], list_key: str) -> dict[str, Any]:
@@ -295,6 +302,8 @@ async def handle_policy(db: Session, request: Request) -> Any:
         db.add(policy)
         commit(db)
         record_audit(db, account, action="create", module_key="policies", target_type="policy", target_id=policy.id, target_label=policy.name, request=request)
+        if compact_requested(params):
+            return versioned(new_policy=policy.id, item=serialize_policy(policy))
         return versioned(new_policy=policy.id, policy_list=policies_payload(db)["policy_list"])
     if action == "update":
         policy = query_one(db, Policy, required_int(params, "id"))
@@ -304,7 +313,7 @@ async def handle_policy(db: Session, request: Request) -> Any:
             policy.description = optional(params, "description")
         commit(db)
         record_audit(db, account, action="update", module_key="policies", target_type="policy", target_id=policy.id, target_label=policy.name, request=request)
-        return policies_payload(db)
+        return versioned(item=serialize_policy(policy)) if compact_requested(params) else policies_payload(db)
     if action in {"add_permission", "remove_permission"}:
         policy = query_one(db, Policy, required_int(params, "id"))
         existing = set(split_permissions(policy.permissions_csv))
@@ -325,7 +334,7 @@ async def handle_policy(db: Session, request: Request) -> Any:
             target_label=policy.name,
             request=request,
         )
-        return policies_payload(db)
+        return versioned(item=serialize_policy(policy)) if compact_requested(params) else policies_payload(db)
     if action == "remove":
         policy = query_one(db, Policy, required_int(params, "id"))
         target_id, target_label = policy.id, policy.name
@@ -335,7 +344,7 @@ async def handle_policy(db: Session, request: Request) -> Any:
         db.delete(policy)
         commit(db)
         record_audit(db, account, action="delete", module_key="policies", target_type="policy", target_id=target_id, target_label=target_label, request=request)
-        return policies_payload(db)
+        return versioned(removed_id=target_id) if compact_requested(params) else policies_payload(db)
     raise HTTPException(status_code=400, detail="Unsupported action")
 
 
@@ -373,6 +382,8 @@ async def handle_account(db: Session, request: Request) -> Any:
         db.add(new_account)
         commit(db)
         record_audit(db, account, action="create", module_key="accounts", target_type="account", target_id=new_account.id, target_label=new_account.name, request=request)
+        if compact_requested(params):
+            return versioned(new_account=new_account.id, item=serialize_account(new_account))
         return versioned(new_account=new_account.id, account_list=accounts_payload(db)["account_list"])
     if action == "update":
         item = query_one(db, Account, required_int(params, "id"))
@@ -386,7 +397,7 @@ async def handle_account(db: Session, request: Request) -> Any:
             item.enable = truthy(params.get("enable"))
         commit(db)
         record_audit(db, account, action="update", module_key="accounts", target_type="account", target_id=item.id, target_label=item.name, request=request)
-        return accounts_payload(db)
+        return versioned(item=serialize_account(item)) if compact_requested(params) else accounts_payload(db)
     if action in {"add_policy", "remove_policy"}:
         item = query_one(db, Account, required_int(params, "id"))
         policy = query_one(db, Policy, required_int(params, "policy"))
@@ -405,14 +416,14 @@ async def handle_account(db: Session, request: Request) -> Any:
             target_label=f"{item.name} / {policy.name}",
             request=request,
         )
-        return accounts_payload(db)
+        return versioned(item=serialize_account(item)) if compact_requested(params) else accounts_payload(db)
     if action == "remove":
         item = query_one(db, Account, required_int(params, "id"))
         target_id, target_label = item.id, item.name
         db.delete(item)
         commit(db)
         record_audit(db, account, action="delete", module_key="accounts", target_type="account", target_id=target_id, target_label=target_label, request=request)
-        return accounts_payload(db)
+        return versioned(removed_id=target_id) if compact_requested(params) else accounts_payload(db)
     raise HTTPException(status_code=400, detail="Unsupported action")
 
 
@@ -437,6 +448,8 @@ async def handle_simple(service_name: str, db: Session, request: Request) -> Any
         db.add(item)
         commit(db)
         record_audit(db, account, action="create", module_key=SERVICE_MODULE_KEYS[service_name], target_type=model.__name__, target_id=item.id, target_label=getattr(item, "name", ""), request=request)
+        if compact_requested(params):
+            return versioned(new_id=item.id, item=config["serializer"](item))
         return versioned(new_id=item.id, **{config["list_key"]: list_payload(db, model, config["serializer"], config["list_key"])[config["list_key"]]})
     if action == "update":
         item = query_one(db, model, required_int(params, "id"))
@@ -445,14 +458,14 @@ async def handle_simple(service_name: str, db: Session, request: Request) -> Any
                 setattr(item, field, optional(params, field))
         commit(db)
         record_audit(db, account, action="update", module_key=SERVICE_MODULE_KEYS[service_name], target_type=model.__name__, target_id=item.id, target_label=getattr(item, "name", ""), request=request)
-        return list_payload(db, model, config["serializer"], config["list_key"])
+        return versioned(item=config["serializer"](item)) if compact_requested(params) else list_payload(db, model, config["serializer"], config["list_key"])
     if action == "remove":
         item = query_one(db, model, required_int(params, "id"))
         target_id, target_label = item.id, getattr(item, "name", "")
         db.delete(item)
         commit(db)
         record_audit(db, account, action="delete", module_key=SERVICE_MODULE_KEYS[service_name], target_type=model.__name__, target_id=target_id, target_label=target_label, request=request)
-        return list_payload(db, model, config["serializer"], config["list_key"])
+        return versioned(removed_id=target_id) if compact_requested(params) else list_payload(db, model, config["serializer"], config["list_key"])
     raise HTTPException(status_code=400, detail="Unsupported action")
 
 
@@ -486,6 +499,8 @@ async def handle_space(db: Session, request: Request) -> Any:
         db.add(item)
         commit(db)
         record_audit(db, account, action="create", module_key="spaces", target_type="space", target_id=item.id, target_label=item.name, request=request)
+        if compact_requested(params):
+            return versioned(new_id=item.id, item=serialize_space(item))
         return versioned(new_id=item.id, space_list=spaces_payload(db)["space_list"])
     if action == "update":
         item = query_one(db, Space, required_int(params, "id"))
@@ -506,14 +521,14 @@ async def handle_space(db: Session, request: Request) -> Any:
         item.space_code = space_code(db, item.floor_id, item.type, item.short_code)
         commit(db)
         record_audit(db, account, action="update", module_key="spaces", target_type="space", target_id=item.id, target_label=item.name, request=request)
-        return spaces_payload(db)
+        return versioned(item=serialize_space(item)) if compact_requested(params) else spaces_payload(db)
     if action == "remove":
         item = query_one(db, Space, required_int(params, "id"))
         target_id, target_label = item.id, item.name
         db.delete(item)
         commit(db)
         record_audit(db, account, action="delete", module_key="spaces", target_type="space", target_id=target_id, target_label=target_label, request=request)
-        return spaces_payload(db)
+        return versioned(removed_id=target_id) if compact_requested(params) else spaces_payload(db)
     raise HTTPException(status_code=400, detail="Unsupported action")
 
 
@@ -534,7 +549,7 @@ async def handle_device(db: Session, request: Request) -> Any:
         space_id = required_int(params, "space_id")
         category_id = required_int(params, "system_category_id")
         type_id = required_int(params, "device_type")
-        serial_number = required(params, "serial_number")
+        serial_number = required(params, "serial_number").strip()
         floor_id, short_code, full_code = device_codes(db, space_id, category_id, type_id, serial_number)
         item = Device(
             floor_id=floor_id,
@@ -549,36 +564,68 @@ async def handle_device(db: Session, request: Request) -> Any:
             status=required(params, "status"),
         )
         db.add(item)
+        try:
+            db.flush()
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="Duplicated or invalid device serial number") from exc
+        state = monitoring_state_for(db, item, create=True)
+        if "monitoring_enabled" in params or "heartbeat_timeout_minutes" in params:
+            require_permission(account, "DeviceManage:ConfigureMonitoring")
+        state.monitoring_enabled = truthy(params.get("monitoring_enabled"))
+        state.heartbeat_timeout_minutes = max(5, min(1440, int(params.get("heartbeat_timeout_minutes") or 15)))
+        state.status_code = status_code(item.status)
+        state.alarm_code = default_alarm_code(item.status)
+        state.catalog_updated_at = utcnow()
         commit(db)
         record_audit(db, account, action="create", module_key="devices", target_type="device", target_id=item.id, target_label=item.device_name, request=request)
+        if compact_requested(params):
+            return versioned(new_id=item.id, item=serialize_device(item))
         return versioned(new_id=item.id, device_list=devices_payload(db)["device_list"])
     if action == "update":
         item = query_one(db, Device, required_int(params, "id"))
         if "name" in params:
             item.device_name = required(params, "name")
         if "serial_number" in params:
-            item.serial_number = required(params, "serial_number")
+            item.serial_number = required(params, "serial_number").strip()
         if "device_type" in params:
             item.device_type = required_int(params, "device_type")
         if "system_category_id" in params:
             item.system_category_id = required_int(params, "system_category_id")
         if "space_id" in params:
             item.space_id = required_int(params, "space_id")
+        old_status = item.status
         if "status" in params:
-            item.status = required(params, "status")
+            incoming_status = required(params, "status")
+            item.status = status_label(incoming_status) if incoming_status in {"normal", "warning", "fault", "offline", "maintenance"} else incoming_status
         if "description" in params:
             item.description = optional(params, "description")
         item.floor_id, item.short_code, item.device_code = device_codes(db, item.space_id, item.system_category_id, item.device_type, item.serial_number)
+        state = monitoring_state_for(db, item, create=True)
+        if "monitoring_enabled" in params or "heartbeat_timeout_minutes" in params:
+            require_permission(account, "DeviceManage:ConfigureMonitoring")
+        if "monitoring_enabled" in params:
+            state.monitoring_enabled = truthy(params.get("monitoring_enabled"))
+        if "heartbeat_timeout_minutes" in params:
+            state.heartbeat_timeout_minutes = max(5, min(1440, int(params.get("heartbeat_timeout_minutes") or 15)))
+        state.catalog_updated_at = utcnow()
+        if "status" in params:
+            state.status_code = status_code(item.status)
+            state.alarm_code = default_alarm_code(item.status)
+            state.status_source = "manual"
+            state.status_observed_at = utcnow()
+            if item.status != old_status:
+                db.add(DeviceStatusEvent(device_id=item.id, status_code=state.status_code, alarm_code=state.alarm_code, message="", source="manual", observed_at=state.status_observed_at))
         commit(db)
         record_audit(db, account, action="update", module_key="devices", target_type="device", target_id=item.id, target_label=item.device_name, request=request)
-        return devices_payload(db)
+        return versioned(item=serialize_device(item)) if compact_requested(params) else devices_payload(db)
     if action == "remove":
         item = query_one(db, Device, required_int(params, "id"))
         target_id, target_label = item.id, item.device_name
         db.delete(item)
         commit(db)
         record_audit(db, account, action="delete", module_key="devices", target_type="device", target_id=target_id, target_label=target_label, request=request)
-        return devices_payload(db)
+        return versioned(removed_id=target_id) if compact_requested(params) else devices_payload(db)
     raise HTTPException(status_code=400, detail="Unsupported action")
 
 
@@ -662,6 +709,8 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
         db.add(tag)
         commit(db)
         record_audit(db, account, action="create_tag", module_key=service_key, target_type="tag", target_id=tag.id, target_label=tag.name, request=request)
+        if compact_requested(params):
+            return versioned(new_id=tag.id, item=serialize_tag(tag))
         return versioned(new_id=tag.id, **{k: v for k, v in document_payload(db, config).items() if k != "version"})
     if action == "update_tag":
         tag = db.query(DocumentTag).filter(DocumentTag.service_key == service_key, DocumentTag.id == required_int(params, "id")).first()
@@ -670,7 +719,7 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
         tag.name = required(params, "name")
         commit(db)
         record_audit(db, account, action="update_tag", module_key=service_key, target_type="tag", target_id=tag.id, target_label=tag.name, request=request)
-        return document_payload(db, config)
+        return versioned(item=serialize_tag(tag)) if compact_requested(params) else document_payload(db, config)
     if action == "remove_tag":
         tag_id = required_int(params, "id")
         tag = db.query(DocumentTag).filter(DocumentTag.service_key == service_key, DocumentTag.id == tag_id).first()
@@ -682,7 +731,7 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
         db.delete(tag)
         commit(db)
         record_audit(db, account, action="delete_tag", module_key=service_key, target_type="tag", target_id=tag_id, target_label=target_label, request=request)
-        return document_payload(db, config)
+        return versioned(removed_id=tag_id) if compact_requested(params) else document_payload(db, config)
     if action == "add":
         if not upload or not getattr(upload, "filename", ""):
             raise HTTPException(status_code=400, detail="Missing file upload")
@@ -700,6 +749,8 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
         item.file_path = await save_upload(service_key, item.id, upload)
         commit(db)
         record_audit(db, account, action="create", module_key=service_key, target_type="document", target_id=item.id, target_label=item.title, request=request)
+        if compact_requested(params):
+            return versioned(new_id=item.id, item=serialize_document(item))
         return versioned(new_id=item.id, **{k: v for k, v in document_payload(db, config).items() if k != "version"})
     if action == "update":
         item = db.query(ManagedDocument).filter(ManagedDocument.service_key == service_key, ManagedDocument.id == required_int(params, "id")).first()
@@ -717,7 +768,7 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
         item.user = account.name
         commit(db)
         record_audit(db, account, action="update", module_key=service_key, target_type="document", target_id=item.id, target_label=item.title, request=request)
-        return document_payload(db, config)
+        return versioned(item=serialize_document(item)) if compact_requested(params) else document_payload(db, config)
     if action == "remove":
         item = db.query(ManagedDocument).filter(ManagedDocument.service_key == service_key, ManagedDocument.id == required_int(params, "id")).first()
         if not item:
@@ -726,7 +777,7 @@ async def handle_document(service_name: str, db: Session, request: Request) -> A
         db.delete(item)
         commit(db)
         record_audit(db, account, action="delete", module_key=service_key, target_type="document", target_id=target_id, target_label=target_label, request=request)
-        return document_payload(db, config)
+        return versioned(removed_id=target_id) if compact_requested(params) else document_payload(db, config)
     if action == "get_file":
         relative = required(params, "file_path")
         target = (BACKEND_ROOT / relative).resolve()

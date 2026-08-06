@@ -20,6 +20,18 @@
   - 管理绩效评估、质量管理制度。
   - 管理分区、人事管理分区、勤务管理分区、人员专业证照、工作记录。
 - 前端支援繁体中文、简体中文、英文，并会记忆使用者选择。
+- 清单采用后端分页、检索、栏位筛选与排序，Excel 汇入会整批验证后以单一交易写入。
+- 纳管设备支援外部监控、心跳失联判断、状态历史、设备健康总览与共享 API Key。
+
+## 设备监控 API
+
+系统管理员或物业主管可从「权限与账号 > API 对接」建立或轮换共享 API Key，并下载 OpenAPI 规格。正式端点为：
+
+- `GET /api/integrations/v1/devices`
+- `PATCH /api/integrations/v1/devices/{serial_number}/status`
+- `POST /api/integrations/v1/device-status/batch`
+
+请求使用 `Authorization: Bearer <API_KEY>`。API Key 只在建立或轮换时显示一次，数据库仅保存 SHA-256 哈希。
 
 ## 启动
 

@@ -13,7 +13,7 @@ from .security import hash_password
 def _permissions_from_groups(groups: dict[str, list[str]]) -> list[str]:
     permission_groups = {
         "access": {
-            "view": ["PolicyManage:ListAll", "AccountManage:ListAll", "AuditLogManage:ListAll"],
+            "view": ["PolicyManage:ListAll", "AccountManage:ListAll", "AuditLogManage:ListAll", "IntegrationManage:ListAll"],
             "create": ["PolicyManage:CreatePolicy", "AccountManage:CreateAccount"],
             "update": ["PolicyManage:UpdatePolicy", "AccountManage:UpdateAccount"],
             "delete": ["PolicyManage:RemovePolicy", "AccountManage:RemoveAccount"],
@@ -30,6 +30,10 @@ def _permissions_from_groups(groups: dict[str, list[str]]) -> list[str]:
             "create": ["DeviceManage:AddDevice"],
             "update": ["DeviceManage:UpdateDevice"],
             "delete": ["DeviceManage:RemoveDevice"],
+        },
+        "integration": {
+            "view": ["IntegrationManage:ListAll"],
+            "update": ["IntegrationManage:RotateKey", "DeviceManage:ConfigureMonitoring"],
         },
         "asset_docs": {
             "view": ["AssetRegulationManage:ListAll"],
@@ -69,6 +73,7 @@ def ensure_role_templates(db: Session) -> None:
             "access": ["view"],
             "asset_base": ["view", "create", "update", "delete"],
             "device": ["view", "create", "update", "delete"],
+            "integration": ["view", "update"],
             "asset_docs": ["view", "create", "update", "delete", "download", "tags"],
             "maintenance_docs": ["view", "create", "update", "delete", "download", "tags"],
             "records": ["view", "create", "update", "delete", "download"],
@@ -102,14 +107,19 @@ def ensure_role_templates(db: Session) -> None:
     if changed:
         db.commit()
 
-    audit_permission = "AuditLogManage:ListAll"
+    management_permissions = {
+        "AuditLogManage:ListAll",
+        "IntegrationManage:ListAll",
+        "IntegrationManage:RotateKey",
+        "DeviceManage:ConfigureMonitoring",
+    }
     for role_name in ["系统管理员", "物业主管"]:
         role = db.query(Policy).filter(Policy.name == role_name).first()
         if not role:
             continue
         existing = {item.strip() for item in role.permissions_csv.split(",") if item.strip()}
-        if audit_permission not in existing:
-            existing.add(audit_permission)
+        if not management_permissions.issubset(existing):
+            existing.update(management_permissions)
             role.permissions_csv = ",".join(sorted(existing))
             changed = True
     if changed:

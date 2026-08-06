@@ -121,6 +121,56 @@ class Device(Base):
     space = relationship("Space")
     system_category = relationship("SystemCategory")
     device_type_rel = relationship("DeviceType")
+    monitoring_state = relationship("DeviceMonitoringState", back_populates="device", uselist=False, cascade="all, delete-orphan")
+    status_events = relationship("DeviceStatusEvent", back_populates="device", cascade="all, delete-orphan")
+
+
+class DeviceMonitoringState(Base):
+    __tablename__ = "device_monitoring_states"
+    device_id = Column(Integer, ForeignKey("devices.id", ondelete="CASCADE"), primary_key=True)
+    monitoring_enabled = Column(Boolean, nullable=False, default=False, index=True)
+    heartbeat_timeout_minutes = Column(Integer, nullable=False, default=15)
+    status_code = Column(String(32), nullable=False, default="normal", index=True)
+    alarm_code = Column(String(128), nullable=False, default="")
+    message = Column(Text, nullable=False, default="")
+    status_source = Column(String(64), nullable=False, default="manual")
+    last_seen_at = Column(DateTime, nullable=True, index=True)
+    status_observed_at = Column(DateTime, nullable=True, index=True)
+    catalog_updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+
+    device = relationship("Device", back_populates="monitoring_state")
+
+
+class DeviceStatusEvent(Base):
+    __tablename__ = "device_status_events"
+    id = Column(Integer, primary_key=True, index=True)
+    device_id = Column(Integer, ForeignKey("devices.id", ondelete="CASCADE"), nullable=False, index=True)
+    status_code = Column(String(32), nullable=False, index=True)
+    alarm_code = Column(String(128), nullable=False, default="")
+    message = Column(Text, nullable=False, default="")
+    source = Column(String(64), nullable=False, default="device_api")
+    observed_at = Column(DateTime, nullable=False, index=True)
+    received_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+
+    device = relationship("Device", back_populates="status_events")
+
+
+class IntegrationCredential(Base):
+    __tablename__ = "integration_credentials"
+    id = Column(Integer, primary_key=True)
+    key_hash = Column(String(64), nullable=False, default="")
+    key_prefix = Column(String(32), nullable=False, default="")
+    ip_allowlist = Column(Text, nullable=False, default="")
+    created_by = Column(String(255), nullable=False, default="")
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    last_used_at = Column(DateTime, nullable=True)
+    last_used_ip = Column(String(64), nullable=False, default="")
+
+
+class SchemaMigration(Base):
+    __tablename__ = "schema_migrations"
+    version = Column(String(64), primary_key=True)
+    applied_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
 class DocumentTag(Base):
