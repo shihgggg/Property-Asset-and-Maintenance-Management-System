@@ -97,6 +97,21 @@ class AuditLogTestCase(unittest.TestCase):
         self.assertIn("PolicyManage:ListAll", permissions)
         self.assertIn("AuditLogManage:ListAll", permissions)
 
+    def test_seed_adds_integration_permissions_to_traditional_management_roles(self) -> None:
+        for name in ["系統管理員", "物業主管"]:
+            self.db.add(Policy(name=name, description="", permissions_csv="custom:keep"))
+        self.db.commit()
+
+        ensure_role_templates(self.db)
+
+        for name in ["系統管理員", "物業主管"]:
+            role = self.db.query(Policy).filter(Policy.name == name).one()
+            permissions = set(role.permissions_csv.split(","))
+            self.assertIn("IntegrationManage:ListAll", permissions)
+            self.assertIn("IntegrationManage:RotateKey", permissions)
+            self.assertIn("DeviceManage:ConfigureMonitoring", permissions)
+            self.assertIn("custom:keep", permissions)
+
 
 if __name__ == "__main__":
     unittest.main()

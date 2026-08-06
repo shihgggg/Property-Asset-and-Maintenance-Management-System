@@ -113,7 +113,7 @@ def ensure_role_templates(db: Session) -> None:
         "IntegrationManage:RotateKey",
         "DeviceManage:ConfigureMonitoring",
     }
-    for role_name in ["系统管理员", "物业主管"]:
+    for role_name in ["系统管理员", "系統管理員", "物业主管", "物業主管"]:
         role = db.query(Policy).filter(Policy.name == role_name).first()
         if not role:
             continue
